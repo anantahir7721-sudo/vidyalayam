@@ -142,29 +142,55 @@ class GeminiKeyPool {
     console.warn(`[GeminiKeyPool] Key ${masked} cooldown for ${cooldownMs / 1000}s`);
   }
 
+  public hasHealthyKey(): boolean {
+    if (this.keys.length === 0) {
+      this.refreshKeys();
+      if (this.keys.length === 0) return false;
+    }
+    const now = Date.now();
+    return this.keys.some((k) => now >= (this.cooldowns.get(k) || 0));
+  }
+
+  public isApiKeyError(err: any): boolean {
+    const errStr = String(err?.message || err || '');
+    return (
+      errStr.includes('API key expired') ||
+      errStr.includes('API_KEY_INVALID') ||
+      errStr.includes('API_KEY_EXPIRED') ||
+      errStr.includes('API key not valid') ||
+      errStr.includes('PERMISSION_DENIED') ||
+      errStr.includes('403')
+    );
+  }
+
   public async execute<T>(
-    operation: (ai: GoogleGenAI, keyInfo: { key: string; index: number }) => Promise<T>
+    operation: (ai: GoogleGenAI, keyInfo: { key: string; index: number }) => Promise<T>,
+    options?: { apiVersion?: string }
   ): Promise<T> {
     if (this.keys.length === 0) {
       this.refreshKeys();
       if (this.keys.length === 0) {
-        throw new Error('Gemini API Key is not configured. Please set GEMINI_API_KEY in .env');
+        throw new Error('Gemini API Key is not configured. Please set GEMINI_API_KEY in Settings > Secrets.');
       }
     }
 
     let lastError: any = null;
     const triedKeys = new Set<string>();
-    const totalToTry = Math.max(this.keys.length, 3);
+    const totalToTry = this.keys.length;
 
     for (let attempt = 0; attempt < totalToTry; attempt++) {
       const keyInfo = this.getNextKey();
-      if (!keyInfo) break;
+      if (!keyInfo || triedKeys.has(keyInfo.key)) break;
 
       triedKeys.add(keyInfo.key);
-      const ai = new GoogleGenAI({
+      const aiConfig: any = {
         apiKey: keyInfo.key,
         httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-      });
+      };
+      if (options?.apiVersion) {
+        aiConfig.apiVersion = options.apiVersion;
+      }
+      const ai = new GoogleGenAI(aiConfig);
 
       try {
         return await operation(ai, keyInfo);
@@ -177,16 +203,22 @@ class GeminiKeyPool {
           errStr.includes('resource_exhausted') ||
           errStr.includes('quota') ||
           errStr.includes('Quota');
+        const isKeyInvalid = this.isApiKeyError(err);
 
-        if (isQuota) {
+        if (isKeyInvalid) {
+          this.markCooldown(keyInfo.key, 10 * 60 * 1000); // 10m cooldown for expired/invalid key
+          console.warn(
+            `[GeminiKeyPool] Key #${keyInfo.index} is expired or invalid. Please renew GEMINI_API_KEY in Settings > Secrets.`
+          );
+        } else if (isQuota) {
           this.markCooldown(keyInfo.key, 75000); // 75s cooldown
           console.log(`[GeminiKeyPool] Key #${keyInfo.index} rate limit/quota reached, auto-failing over...`);
         } else {
-          console.warn(`[GeminiKeyPool] Key #${keyInfo.index} note:`, errStr.slice(0, 100));
+          console.warn(`[GeminiKeyPool] Key #${keyInfo.index} note:`, errStr.slice(0, 120));
         }
 
-        if (triedKeys.size < this.keys.length) {
-          continue; // Try next key immediately!
+        if (triedKeys.size >= this.keys.length) {
+          break;
         }
       }
     }
@@ -417,70 +449,81 @@ async function startServer() {
   class GeminiTTSManager {
     private queue: Promise<any> = Promise.resolve();
     private candidateModels = [
-      'gemini-2.5-flash-preview-tts',
-      'gemini-3.1-flash-tts-preview',
-      'gemini-3.8-flash-tts',
       'gemini-3.8-flash-lite-tts',
+      'gemini-3.8-flash-tts',
+      'gemini-2.5-flash-preview-tts',
     ];
     private exhaustedUntil: Record<string, number> = {};
 
     public async synthesize(text: string): Promise<{ buffer: Buffer; mimeType: string }> {
+      if (!geminiKeyPool.hasHealthyKey()) {
+        throw new Error('No healthy Gemini API key available; using neural fallback.');
+      }
+
       return new Promise<{ buffer: Buffer; mimeType: string }>((resolve, reject) => {
         this.queue = this.queue
           .then(async () => {
-            return await geminiKeyPool.execute(async (ai) => {
-              const now = Date.now();
-              let lastError: any = null;
+            return await geminiKeyPool.execute(
+              async (ai) => {
+                const now = Date.now();
+                let lastError: any = null;
 
-              for (const model of this.candidateModels) {
-                // If this model recently hit 429 quota exhaustion, skip it and try next
-                if (this.exhaustedUntil[model] && now < this.exhaustedUntil[model]) {
-                  continue;
-                }
+                for (const model of this.candidateModels) {
+                  // If this model recently hit 429 quota exhaustion, skip it and try next
+                  if (this.exhaustedUntil[model] && now < this.exhaustedUntil[model]) {
+                    continue;
+                  }
 
-                try {
-                  const response = await ai.models.generateContent({
-                    model,
-                    contents: [
-                      {
-                        role: 'user',
-                        parts: [{ text }],
-                      },
-                    ],
-                    config: {
-                      responseModalities: ['AUDIO'],
-                      speechConfig: {
-                        voiceConfig: {
-                          prebuiltVoiceConfig: { voiceName: 'Kore' },
+                  try {
+                    const response = await ai.models.generateContent({
+                      model,
+                      contents: [
+                        {
+                          role: 'user',
+                          parts: [{ text }],
+                        },
+                      ],
+                      config: {
+                        responseModalities: ['AUDIO'],
+                        speechConfig: {
+                          voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: 'Kore' },
+                          },
                         },
                       },
-                    },
-                  });
+                    });
 
-                  const audioPart = response.candidates?.[0]?.content?.parts?.find(
-                    (p) => p.inlineData && p.inlineData.data
-                  );
+                    const audioPart = response.candidates?.[0]?.content?.parts?.find(
+                      (p) => p.inlineData && p.inlineData.data
+                    );
 
-                  if (audioPart?.inlineData?.data) {
-                    const wavBuffer = Buffer.from(audioPart.inlineData.data, 'base64');
-                    const mimeType = audioPart.inlineData.mimeType || 'audio/wav';
-                    return { buffer: wavBuffer, mimeType };
-                  }
-                } catch (err: any) {
-                  lastError = err;
-                  const errMsg = err?.message || String(err);
-                  console.warn(`[GeminiTTS] Model ${model} notice:`, errMsg.slice(0, 140));
+                    if (audioPart?.inlineData?.data) {
+                      const wavBuffer = Buffer.from(audioPart.inlineData.data, 'base64');
+                      const mimeType = audioPart.inlineData.mimeType || 'audio/wav';
+                      return { buffer: wavBuffer, mimeType };
+                    }
+                  } catch (err: any) {
+                    lastError = err;
+                    // If the API key itself is expired/invalid, immediately stop trying other models on this key
+                    if (geminiKeyPool.isApiKeyError(err)) {
+                      throw err;
+                    }
 
-                  if (errMsg.includes('429') || errMsg.includes('RESOURCE_EXHAUSTED')) {
-                    this.exhaustedUntil[model] = Date.now() + 5 * 60 * 1000;
-                  } else if (errMsg.includes('404') || errMsg.includes('INVALID_ARGUMENT')) {
-                    this.exhaustedUntil[model] = Date.now() + 60 * 60 * 1000;
+                    const errMsg = err?.message || String(err);
+                    console.warn(`[GeminiTTS] Model ${model} notice:`, errMsg.slice(0, 140));
+
+                    if (errMsg.includes('429') || errMsg.includes('RESOURCE_EXHAUSTED')) {
+                      this.exhaustedUntil[model] = Date.now() + 5 * 60 * 1000;
+                    } else if (errMsg.includes('404') || errMsg.includes('INVALID_ARGUMENT')) {
+                      this.exhaustedUntil[model] = Date.now() + 60 * 60 * 1000;
+                    }
                   }
                 }
-              }
 
-              throw lastError || new Error('All Gemini TTS models are currently exhausted or busy on this key');
-            });
+                throw lastError || new Error('All Gemini TTS models are currently exhausted or busy on this key');
+              },
+              { apiVersion: 'v1beta' }
+            );
           })
           .then(resolve)
           .catch(reject);

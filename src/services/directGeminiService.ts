@@ -8,20 +8,75 @@ import { MCQQuestion } from '../types/onlineExam';
  * seamless operation with zero server downtime, 404, or cookie issues.
  */
 
-export function getGeminiApiKey(): string {
+const keyCooldowns = new Map<string, number>();
+let currentKeyIndex = 0;
+
+export function getGeminiApiKeys(): string[] {
+  const keys: string[] = [];
+
   try {
     const customKey = localStorage.getItem('vidyalayam_gemini_api_key');
-    if (customKey && customKey.trim().length > 10) {
-      return customKey.trim();
+    if (customKey) {
+      customKey.split(',').forEach((k) => {
+        const trimmed = k.trim();
+        if (trimmed.length > 10) keys.push(trimmed);
+      });
     }
   } catch {}
 
-  const buildKey = (import.meta as any).env?.VITE_GEMINI_API_KEY || '';
-  return String(buildKey).trim();
+  const envMulti = String((import.meta as any).env?.VITE_GEMINI_API_KEYS || '');
+  if (envMulti) {
+    envMulti.split(',').forEach((k) => {
+      const trimmed = k.trim();
+      if (trimmed.length > 10) keys.push(trimmed);
+    });
+  }
+
+  const envSingle = String((import.meta as any).env?.VITE_GEMINI_API_KEY || '').trim();
+  if (envSingle.length > 10) {
+    keys.push(envSingle);
+  }
+
+  return Array.from(new Set(keys));
+}
+
+function getNextHealthyKey(keys: string[]): { key: string; index: number } | null {
+  if (keys.length === 0) return null;
+  const now = Date.now();
+
+  for (let i = 0; i < keys.length; i++) {
+    const idx = (currentKeyIndex + i) % keys.length;
+    const candidate = keys[idx];
+    const cooldownUntil = keyCooldowns.get(candidate) || 0;
+    if (now >= cooldownUntil) {
+      currentKeyIndex = (idx + 1) % keys.length;
+      return { key: candidate, index: idx + 1 };
+    }
+  }
+
+  const idx = currentKeyIndex % keys.length;
+  currentKeyIndex = (idx + 1) % keys.length;
+  return { key: keys[idx], index: idx + 1 };
+}
+
+function isApiKeyError(status: number, errMsg: string): boolean {
+  return (
+    status === 403 ||
+    errMsg.includes('API key expired') ||
+    errMsg.includes('API_KEY_INVALID') ||
+    errMsg.includes('API_KEY_EXPIRED') ||
+    errMsg.includes('API key not valid') ||
+    errMsg.includes('PERMISSION_DENIED')
+  );
+}
+
+export function getGeminiApiKey(): string {
+  const keys = getGeminiApiKeys();
+  return getNextHealthyKey(keys)?.key || '';
 }
 
 /**
- * Call Gemini REST API directly with automatic model fallback
+ * Call Gemini REST API directly with 4-key round-robin rotation & automatic model fallback
  */
 async function callGeminiRest(
   contents: any[],
@@ -29,74 +84,109 @@ async function callGeminiRest(
   temperature = 0.1,
   timeoutMs = 50000
 ): Promise<string> {
-  const apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    throw new Error('Gemini API Key ઉપલબ્ધ નથી. કૃપા કરીને સેટિંગ્સમાં API Key દાખલ કરો.');
+  const keys = getGeminiApiKeys();
+  if (keys.length === 0) {
+    throw new Error('Gemini API Key ઉપલબ્ધ નથી.');
   }
 
   const candidateModels = [
     'gemini-2.5-flash',
-    'gemini-2.0-flash',
-    'gemini-1.5-flash',
-    'gemini-2.5-pro',
+    'gemini-3.5-flash-lite',
+    'gemini-4-hydrogen',
   ];
   let lastError: any = null;
+  const triedKeys = new Set<string>();
 
-  for (const model of candidateModels) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    
-    const requestBody: any = {
-      contents,
-      generationConfig: {
-        temperature,
+  for (let attempt = 0; attempt < keys.length; attempt++) {
+    const keyInfo = getNextHealthyKey(keys);
+    if (!keyInfo || triedKeys.has(keyInfo.key)) break;
+    triedKeys.add(keyInfo.key);
+
+    let keyFailedGlobally = false;
+
+    for (const model of candidateModels) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(keyInfo.key)}`;
+
+      const generationConfig: Record<string, any> = {
         responseMimeType: 'application/json',
-      },
-    };
-
-    if (systemInstruction) {
-      requestBody.systemInstruction = {
-        parts: [{ text: systemInstruction }],
       };
-    }
+      if (!model.startsWith('gemini-4-')) {
+        generationConfig.temperature = temperature;
+      }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const requestBody: any = {
+        contents,
+        generationConfig,
+      };
 
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-        signal: controller.signal,
-      });
+      if (systemInstruction) {
+        requestBody.systemInstruction = {
+          parts: [{ text: systemInstruction }],
+        };
+      }
 
-      clearTimeout(timer);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        const errMsg = errorData.error?.message || `HTTP ${response.status} from Google Gemini`;
-        
-        // If 429 quota, try next model
-        if (response.status === 429 || errMsg.includes('RESOURCE_EXHAUSTED')) {
-          console.warn(`[DirectGemini] Model ${model} quota exhausted, trying next model...`);
-          lastError = new Error('Google AI વપરાશ મર્યાદા (Quota Limit) આવી છે.');
-          continue;
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestBody),
+          signal: controller.signal,
+        });
+
+        clearTimeout(timer);
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          const errMsg = errorData.error?.message || `HTTP ${response.status} from Google Gemini`;
+
+          if (isApiKeyError(response.status, errMsg)) {
+            keyCooldowns.set(keyInfo.key, Date.now() + 10 * 60 * 1000);
+            console.warn(`[DirectGemini] Key #${keyInfo.index} invalid/expired, failing over to next key...`);
+            lastError = new Error(errMsg);
+            keyFailedGlobally = true;
+            break;
+          }
+
+          // If 429 quota, cooldown this key and immediately rotate to the next key if available
+          if (response.status === 429 || errMsg.includes('RESOURCE_EXHAUSTED')) {
+            keyCooldowns.set(keyInfo.key, Date.now() + 75 * 1000);
+            console.warn(`[DirectGemini] Key #${keyInfo.index} quota exhausted on ${model}, rotating...`);
+            lastError = new Error('Google AI વપરાશ મર્યાદા (Quota Limit) આવી છે.');
+            if (triedKeys.size < keys.length) {
+              keyFailedGlobally = true;
+              break;
+            }
+            continue;
+          }
+
+          // If 404 model not found on this key, try next model on same key
+          if (response.status === 404) {
+            lastError = new Error(errMsg);
+            continue;
+          }
+
+          throw new Error(errMsg);
         }
 
-        throw new Error(errMsg);
+        const data = await response.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (text && typeof text === 'string') {
+          return text;
+        }
+      } catch (err: any) {
+        clearTimeout(timer);
+        lastError = err;
+        console.warn(`[DirectGemini] Key #${keyInfo.index} / ${model} request error:`, err?.message || err);
       }
+    }
 
-      const data = await response.json();
-      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text && typeof text === 'string') {
-        return text;
-      }
-    } catch (err: any) {
-      clearTimeout(timer);
-      lastError = err;
-      console.warn(`[DirectGemini] Model ${model} request error:`, err?.message || err);
+    if (!keyFailedGlobally && triedKeys.size >= keys.length) {
+      break;
     }
   }
 

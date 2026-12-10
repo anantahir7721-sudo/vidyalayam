@@ -28,7 +28,15 @@ jobs:
       run: npm run build --if-present
       env:
         GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+        GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+        GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+        GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
         VITE_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        VITE_GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+        VITE_GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+        VITE_GEMINI_API_KEY_4: ${{ secrets.GEMINI_API_KEY_4 }}
+        VITE_GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
 
     - name: Initialize Capacitor Android Container
       run: npx cap sync android || true
