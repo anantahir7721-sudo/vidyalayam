@@ -8,6 +8,7 @@ import {
   onSnapshot,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { resilientOnSnapshot, OperationType } from '../firebase/resilientSnapshot';
 import { Staff } from '../types';
 
 /**
@@ -47,18 +48,25 @@ export function subscribeToStaff(
   callback: (staffList: Staff[]) => void
 ): () => void {
   const staffCol = collection(db, 'schools', schoolId, 'staff');
-  return onSnapshot(
-    staffCol,
-    (snapshot) => {
-      const list = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<Staff, 'id'>),
-      }));
-      list.sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''));
-      callback(list);
-    },
-    (error) => {
-      console.error('Error subscribing to staff:', error);
+  return resilientOnSnapshot(
+    (onError, markHealthy) =>
+      onSnapshot(
+        staffCol,
+        (snapshot) => {
+          markHealthy();
+          const list = snapshot.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<Staff, 'id'>),
+          }));
+          list.sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''));
+          callback(list);
+        },
+        onError
+      ),
+    {
+      label: 'subscribeToStaff',
+      operationType: OperationType.LIST,
+      path: `schools/${schoolId}/staff`,
     }
   );
 }

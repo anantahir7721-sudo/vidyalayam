@@ -639,10 +639,10 @@ export default function App() {
       }
     };
 
-    // If real-time snapshot hasn't responded within 3.5s (e.g. mobile handover), actively fetch & wake network
+    // If real-time snapshot hasn't responded within 3.5s (e.g. mobile handover), actively fetch without tearing down listeners
     const stallKickTimer = setTimeout(() => {
       if (isMounted && (!studentsLoaded || !marksLoaded)) {
-        silentFetchFromServer(true);
+        silentFetchFromServer(false);
       }
     }, 3500);
 

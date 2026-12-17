@@ -21,6 +21,7 @@ import {
   getDocs,
 } from 'firebase/firestore';
 import { auth, db, resetFirestoreNetwork } from '../firebase/config';
+import { resilientOnSnapshot, OperationType } from '../firebase/resilientSnapshot';
 import { School } from '../types';
 import { checkIsAdmin } from './adminService';
 import { apiUrl } from '../utils/apiConfig';
@@ -594,21 +595,28 @@ export function subscribeToSchoolProfile(
   callback: (school: School | null) => void
 ): () => void {
   const schoolDocRef = doc(db, 'schools', schoolId);
-  return onSnapshot(
-    schoolDocRef,
-    (snap) => {
-      if (snap.exists()) {
-        const rawData = snap.data() as School;
-        callback({
-          ...rawData,
-          status: rawData.status || 'approved',
-        });
-      } else {
-        callback(null);
-      }
-    },
-    (err) => {
-      console.error('Error in subscribeToSchoolProfile:', err);
+  return resilientOnSnapshot(
+    (onError, markHealthy) =>
+      onSnapshot(
+        schoolDocRef,
+        (snap) => {
+          markHealthy();
+          if (snap.exists()) {
+            const rawData = snap.data() as School;
+            callback({
+              ...rawData,
+              status: rawData.status || 'approved',
+            });
+          } else {
+            callback(null);
+          }
+        },
+        onError
+      ),
+    {
+      label: 'subscribeToSchoolProfile',
+      operationType: OperationType.GET,
+      path: `schools/${schoolId}`,
     }
   );
 }

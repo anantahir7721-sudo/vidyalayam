@@ -102,3 +102,24 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
+    - name: Mirror Latest APK Release in Main Repo Releases
+      if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+      continue-on-error: true
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: latest
+        name: "Vidyalayam v1.0.${{ github.run_number }} (Latest)"
+        body: |
+          ### 🚀 Vidyalayam Latest Android Release
+          - **Build**: #${{ github.run_number }}
+          - **Commit**: `${{ github.sha }}`
+          - Automatically compiled and released via GitHub Actions.
+          - Public APK Mirror: `anantahir7721-sudo/Vidyalayam-releases`
+        draft: false
+        prerelease: false
+        make_latest: true
+        files: |
+          android/app/build/outputs/apk/debug/*.apk
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

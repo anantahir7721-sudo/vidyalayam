@@ -141,9 +141,8 @@ export function setTargetGitHubRepo(repo: string): void {
 
 export function dismissUpdateInSession(sha?: string): void {
   try {
-    if (sha) {
+    if (sha && sha !== 'main' && sha !== 'release') {
       sessionStorage.setItem(`vidyalayam_dismissed_update_${sha}`, 'true');
-      localStorage.setItem(`vidyalayam_dismissed_update_${sha}`, 'true');
     }
     sessionStorage.setItem('vidyalayam_update_modal_dismissed', 'true');
   } catch {}
@@ -171,52 +170,64 @@ export async function checkForGitHubUpdate(force = false): Promise<GitHubUpdateI
     let apkDownloadUrl = `https://github.com/${repo}/releases/download/latest/app-debug.apk`;
     let releaseUrl = `https://github.com/${repo}/releases/latest`;
 
-    // 1. In Public Release Repo: Directly query GitHub releases/latest first!
-    // This works 100% reliably in APK without depending on any server proxy or CORS issues!
+    // 1. In Public Release Repo: Directly query GitHub releases/latest (and tags/latest fallback) with no-store!
+    // This prevents Android WebView HTTP caching from hiding freshly uploaded APKs.
     let releaseCommitSha = '';
     let releaseVersionName = '';
     try {
-      const relRes = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-        headers: { Accept: 'application/vnd.github.v3+json' },
-        signal: AbortSignal.timeout(6000),
-      });
-      if (relRes.ok) {
-        const relData = await relRes.json();
-        if (relData) {
-          if (relData.html_url) releaseUrl = relData.html_url;
+      const fetchReleaseEndpoint = async (url: string) => {
+        const res = await fetch(url, {
+          cache: 'no-store',
+          headers: { Accept: 'application/vnd.github.v3+json' },
+          signal: AbortSignal.timeout(6000),
+        });
+        return res.ok ? res.json() : null;
+      };
 
-          // Parse version name from release name (e.g. "Vidyalayam v1.0.56 (Latest)" -> "v1.0.56")
-          const vm = (relData.name || '').match(/v?(\d+\.\d+\.?\d*)/i);
-          if (vm) {
-            releaseVersionName = vm[0].startsWith('v') ? vm[0] : 'v' + vm[0];
-          }
+      const relData =
+        (await fetchReleaseEndpoint(`https://api.github.com/repos/${repo}/releases/latest`)) ||
+        (await fetchReleaseEndpoint(`https://api.github.com/repos/${repo}/releases/tags/latest`));
 
-          // Parse release commit SHA from release body if present
-          if (relData.body) {
-            const commitMatch = relData.body.match(/`([0-9a-f]{40})`/i) || relData.body.match(/Commit\*\*:\s*`?([0-9a-f]{7,40})`?/i);
-            if (commitMatch) {
-              releaseCommitSha = commitMatch[1];
-            }
-          }
+      if (relData) {
+        if (relData.html_url) releaseUrl = relData.html_url;
 
-          // Locate APK download asset
-          if (Array.isArray(relData.assets)) {
-            const apkAsset = relData.assets.find((a: any) =>
-              a.name && (a.name.endsWith('.apk') || a.name === 'app-debug.apk')
-            );
-            if (apkAsset && apkAsset.browser_download_url) {
-              apkDownloadUrl = apkAsset.browser_download_url;
-            }
-          }
-
-          commitData = {
-            sha: releaseCommitSha || relData.target_commitish || relData.node_id || 'release',
-            message: relData.name || 'New Release',
-            date: relData.published_at || relData.created_at || new Date().toISOString(),
-            author: relData.author?.login || 'Vidyalayam Developer',
-            htmlUrl: relData.html_url,
-          };
+        // Parse version name from release name (e.g. "Vidyalayam v1.0.115 (Latest)" -> "v1.0.115")
+        const vm = (relData.name || '').match(/v?(\d+\.\d+\.?\d*)/i);
+        if (vm) {
+          releaseVersionName = vm[0].startsWith('v') ? vm[0] : 'v' + vm[0];
         }
+
+        // Parse release commit SHA from release body if present
+        if (relData.body) {
+          const commitMatch =
+            relData.body.match(/`([0-9a-f]{40})`/i) ||
+            relData.body.match(/Commit\*\*:\s*`?([0-9a-f]{7,40})`?/i);
+          if (commitMatch) {
+            releaseCommitSha = commitMatch[1];
+          }
+        }
+
+        // Locate APK download asset
+        if (Array.isArray(relData.assets)) {
+          const apkAsset = relData.assets.find(
+            (a: any) => a.name && (a.name.endsWith('.apk') || a.name === 'app-debug.apk')
+          );
+          if (apkAsset && apkAsset.browser_download_url) {
+            apkDownloadUrl = apkAsset.browser_download_url;
+          }
+        }
+
+        const safeReleaseKey = releaseVersionName
+          ? `rel_${releaseVersionName}`
+          : relData.node_id || 'release';
+
+        commitData = {
+          sha: releaseCommitSha || safeReleaseKey,
+          message: relData.name || 'New Release',
+          date: relData.updated_at || relData.published_at || relData.created_at || new Date().toISOString(),
+          author: relData.author?.login || 'Vidyalayam Developer',
+          htmlUrl: relData.html_url,
+        };
       }
     } catch (e) {
       // Fallback to server route or direct commits
@@ -225,9 +236,14 @@ export async function checkForGitHubUpdate(force = false): Promise<GitHubUpdateI
     // 2. Server endpoint fallback
     if (!commitData || !releaseVersionName) {
       try {
-        const serverRes = await fetch(apiUrl(`/api/app-update-check?repo=${encodeURIComponent(repo)}`), {
-          signal: AbortSignal.timeout(5000),
-        });
+        const forceParam = force ? '&force=1' : '';
+        const serverRes = await fetch(
+          apiUrl(`/api/app-update-check?repo=${encodeURIComponent(repo)}${forceParam}`),
+          {
+            cache: 'no-store',
+            signal: AbortSignal.timeout(5000),
+          }
+        );
         if (serverRes.ok) {
           const json = await serverRes.json();
           if (json.versionName || json.latestVersion) {
@@ -281,12 +297,11 @@ export async function checkForGitHubUpdate(force = false): Promise<GitHubUpdateI
         localStorage.setItem('vidyalayam_installed_app_sha', APP_BASELINE_SHA);
       }
 
-      // Check if update was dismissed in session or permanently
+      // Check if update was dismissed in this session (or banner permanently dismissed for this exact sha)
       const isDismissed =
         !force &&
         (sessionStorage.getItem(`vidyalayam_dismissed_update_${remoteSha}`) === 'true' ||
           sessionStorage.getItem('vidyalayam_update_modal_dismissed') === 'true' ||
-          localStorage.getItem(`vidyalayam_dismissed_update_${remoteSha}`) === 'true' ||
           localStorage.getItem(`vidyalayam_dismissed_banner_${remoteSha}`) === 'true');
 
       // The live installed version on this device
@@ -501,6 +516,7 @@ export function subscribeToGitHubPushNotifications(
   const handleIncomingPush = (data: {
     sha?: string;
     shortSha?: string;
+    versionName?: string;
     message?: string;
     author?: string;
     repo?: string;
@@ -513,6 +529,16 @@ export function subscribeToGitHubPushNotifications(
     if (!data || !data.sha) return;
     const sha = data.sha;
     const shortSha = data.shortSha || sha.slice(0, 7);
+    const currentVer = getAppVersion();
+
+    // On native APK, if push includes a release versionName and device is already on >= that version, skip alert
+    if (
+      data.versionName &&
+      typeof (window as any).AndroidBridge?.getAppVersionName === 'function' &&
+      !isVersionGreater(data.versionName, currentVer)
+    ) {
+      return;
+    }
 
     // Check if user disabled system updates in prefs
     try {
@@ -534,7 +560,8 @@ export function subscribeToGitHubPushNotifications(
     // Mark as notified
     localStorage.setItem('vidyalayam_last_notified_commit', sha);
 
-    const title = data.title || `🚀 વિદ્યાલયમ નવી અપડેટ (${shortSha})`;
+    const displayVersion = data.versionName || shortSha;
+    const title = data.title || `🚀 વિદ્યાલયમ નવી અપડેટ (${displayVersion})`;
     const body = data.body || `GitHub પર નવો ફેરફાર પુશ થયો: "${data.message || 'નવી સુવિધાઓ'}".`;
 
     // 1. Dispatch Push Notification (Web & Android APK)
@@ -544,8 +571,8 @@ export function subscribeToGitHubPushNotifications(
 
     const updateInfo: GitHubUpdateInfo = {
       updateAvailable: true,
-      currentVersion: getAppVersion(),
-      latestVersion: shortSha,
+      currentVersion: currentVer,
+      latestVersion: displayVersion,
       latestCommitSha: sha,
       latestCommitMessage: data.message || '',
       authorName: data.author || 'Vidyalayam Developer',

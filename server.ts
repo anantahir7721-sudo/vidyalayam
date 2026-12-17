@@ -744,9 +744,10 @@ async function startServer() {
       if (!repo || repo === 'anantahir7721/vidyalayam' || repo === 'anantahir7721-sudo/vidyalayam') {
         repo = 'anantahir7721-sudo/Vidyalayam-releases';
       }
+      const forceRefresh = req.query.force === '1' || req.query.force === 'true';
       const now = Date.now();
       const cached = appUpdateCache.get(repo);
-      if (cached && now - cached.timestamp < 30000) {
+      if (!forceRefresh && cached && now - cached.timestamp < 30000) {
         return res.json(cached.data);
       }
 
@@ -1139,12 +1140,13 @@ async function startServer() {
     });
   });
 
-  // 5. Automated Background GitHub Push Detector (runs every 60s)
-  let lastMonitoredCommitSha = '';
+  // 5. Automated Background GitHub Release Detector (runs every 60s)
+  // Monitors releases/tags/latest in Vidyalayam-releases because APK builds update the 'latest' release rather than pushing commits there.
+  let lastMonitoredReleaseKey = '';
   async function checkGitHubCommitsBackground() {
     const repo = 'anantahir7721-sudo/Vidyalayam-releases';
     try {
-      const res = await fetch(`https://api.github.com/repos/${repo}/commits?per_page=1`, {
+      const res = await fetch(`https://api.github.com/repos/${repo}/releases/tags/latest`, {
         headers: {
           Accept: 'application/vnd.github.v3+json',
           'User-Agent': 'Vidyalayam-Auto-Update-Monitor',
@@ -1153,33 +1155,43 @@ async function startServer() {
       });
 
       if (res.ok) {
-        const commits = await res.json();
-        if (Array.isArray(commits) && commits.length > 0) {
-          const top = commits[0];
-          const sha = top.sha;
-          if (!lastMonitoredCommitSha) {
-            lastMonitoredCommitSha = sha;
-            return;
-          }
+        const relData = await res.json();
+        const releaseName = String(relData.name || '');
+        const body = String(relData.body || '');
+        const commitMatch =
+          body.match(/`([0-9a-f]{40})`/i) ||
+          body.match(/Commit\*\*:\s*`?([0-9a-f]{7,40})`?/i);
+        const sha = commitMatch ? commitMatch[1] : String(relData.updated_at || releaseName);
+        const versionMatch = releaseName.match(/v?(\d+\.\d+\.?\d*)/i);
+        const versionName = versionMatch
+          ? versionMatch[0].startsWith('v')
+            ? versionMatch[0]
+            : `v${versionMatch[0]}`
+          : 'Latest';
+        const releaseKey = `${versionName}|${sha}|${relData.updated_at || ''}`;
 
-          if (sha !== lastMonitoredCommitSha) {
-            console.log(`[GitHubMonitor] Detected NEW commit pushed to GitHub: ${sha.slice(0, 7)}`);
-            lastMonitoredCommitSha = sha;
-            const msg = top.commit?.message || 'New commit pushed to GitHub';
-            const author = top.commit?.author?.name || 'Vidyalayam Developer';
-            const shortSha = sha.slice(0, 7);
+        if (!lastMonitoredReleaseKey) {
+          lastMonitoredReleaseKey = releaseKey;
+          return;
+        }
 
-            await recordAndDispatchGitHubPush({
-              repo,
-              sha,
-              shortSha,
-              message: msg,
-              author,
-              branch: 'main',
-              compareUrl: top.html_url,
-              apkDownloadUrl: `https://github.com/${repo}/releases/download/latest/app-debug.apk`,
-            });
-          }
+        if (releaseKey !== lastMonitoredReleaseKey) {
+          console.log(`[GitHubMonitor] Detected NEW APK release: ${releaseName} (${sha.slice(0, 7)})`);
+          lastMonitoredReleaseKey = releaseKey;
+          const shortSha = sha.slice(0, 7);
+
+          await recordAndDispatchGitHubPush({
+            repo,
+            sha,
+            shortSha,
+            message: releaseName || 'New Vidyalayam APK release published',
+            author: relData.author?.login || 'Vidyalayam Developer',
+            branch: 'main',
+            compareUrl: relData.html_url || `https://github.com/${repo}/releases/latest`,
+            isRelease: true,
+            versionName,
+            apkDownloadUrl: `https://github.com/${repo}/releases/download/latest/app-debug.apk`,
+          });
         }
       }
     } catch (e) {

@@ -19,6 +19,7 @@ import {
   projectId,
   FIRESTORE_DATABASE_ID,
 } from '../firebase/config';
+import { resilientOnSnapshot, OperationType } from '../firebase/resilientSnapshot';
 import { createAppNotification } from './notificationService';
 import {
   School,
@@ -245,22 +246,29 @@ export async function getAllSchools(): Promise<School[]> {
  */
 export function subscribeToSchools(callback: (schools: School[]) => void): () => void {
   const schoolsCol = collection(db, 'schools');
-  return onSnapshot(
-    schoolsCol,
-    (snapshot) => {
-      const list: School[] = snapshot.docs.map((d) => {
-        const data = d.data() as School;
-        return normalizeSchoolStatus({
-          ...data,
-          id: d.id,
-          ownerUid: data.ownerUid || d.id,
-        });
-      });
-      list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-      callback(list);
-    },
-    (err) => {
-      console.error('Error in subscribeToSchools snapshot:', err);
+  return resilientOnSnapshot(
+    (onError, markHealthy) =>
+      onSnapshot(
+        schoolsCol,
+        (snapshot) => {
+          markHealthy();
+          const list: School[] = snapshot.docs.map((d) => {
+            const data = d.data() as School;
+            return normalizeSchoolStatus({
+              ...data,
+              id: d.id,
+              ownerUid: data.ownerUid || d.id,
+            });
+          });
+          list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+          callback(list);
+        },
+        onError
+      ),
+    {
+      label: 'subscribeToSchools',
+      operationType: OperationType.LIST,
+      path: 'schools',
     }
   );
 }
@@ -328,21 +336,28 @@ export function subscribeToPasswordResetRequests(
   callback: (requests: PasswordResetRequest[]) => void
 ): () => void {
   const colRef = collection(db, 'password_reset_requests');
-  return onSnapshot(
-    colRef,
-    (snapshot) => {
-      const list: PasswordResetRequest[] = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<PasswordResetRequest, 'id'>),
-      }));
-      list.sort(
-        (a, b) =>
-          new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-      );
-      callback(list);
-    },
-    (err) => {
-      console.error('Error in subscribeToPasswordResetRequests:', err);
+  return resilientOnSnapshot(
+    (onError, markHealthy) =>
+      onSnapshot(
+        colRef,
+        (snapshot) => {
+          markHealthy();
+          const list: PasswordResetRequest[] = snapshot.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<PasswordResetRequest, 'id'>),
+          }));
+          list.sort(
+            (a, b) =>
+              new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+          );
+          callback(list);
+        },
+        onError
+      ),
+    {
+      label: 'subscribeToPasswordResetRequests',
+      operationType: OperationType.LIST,
+      path: 'password_reset_requests',
     }
   );
 }

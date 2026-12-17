@@ -980,7 +980,7 @@ public class MainActivity extends BridgeActivity {
 
                                 String targetUrlStr = apkUrl != null && !apkUrl.trim().isEmpty()
                                     ? apkUrl.trim()
-                                    : "https://github.com/anantahir7721-sudo/vidyalayam/releases/download/latest/app-debug.apk";
+                                    : "https://github.com/anantahir7721-sudo/Vidyalayam-releases/releases/download/latest/app-debug.apk";
 
                                 java.net.URL url = new java.net.URL(targetUrlStr);
                                 java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
@@ -989,17 +989,20 @@ public class MainActivity extends BridgeActivity {
                                 conn.connect();
 
                                 int status = conn.getResponseCode();
-                                if (status == java.net.HttpURLConnection.HTTP_MOVED_TEMP ||
-                                    status == java.net.HttpURLConnection.HTTP_MOVED_PERM ||
-                                    status == 307 || status == 308) {
+                                int redirectCount = 0;
+                                while ((status == java.net.HttpURLConnection.HTTP_MOVED_TEMP ||
+                                        status == java.net.HttpURLConnection.HTTP_MOVED_PERM ||
+                                        status == 307 || status == 308) && redirectCount < 5) {
                                     String newUrl = conn.getHeaderField("Location");
-                                    if (newUrl != null) {
-                                        conn.disconnect();
-                                        url = new java.net.URL(newUrl);
-                                        conn = (java.net.HttpURLConnection) url.openConnection();
-                                        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) VidyalayamApp");
-                                        conn.connect();
-                                    }
+                                    if (newUrl == null) break;
+                                    conn.disconnect();
+                                    url = new java.net.URL(newUrl);
+                                    conn = (java.net.HttpURLConnection) url.openConnection();
+                                    conn.setInstanceFollowRedirects(true);
+                                    conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) VidyalayamApp");
+                                    conn.connect();
+                                    status = conn.getResponseCode();
+                                    redirectCount++;
                                 }
 
                                 File extFiles = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);

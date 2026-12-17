@@ -15,6 +15,7 @@ import {
   onSnapshot,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { resilientOnSnapshot, OperationType } from '../firebase/resilientSnapshot';
 import {
   Student,
   MarkRecord,
@@ -54,18 +55,25 @@ export function subscribeToStudents(
   callback: (students: Student[]) => void
 ): () => void {
   const studentsCol = collection(db, 'schools', schoolId, 'students');
-  return onSnapshot(
-    studentsCol,
-    (snapshot) => {
-      const list = snapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...(docSnap.data() as Omit<Student, 'id'>),
-      }));
-      list.sort((a, b) => (a.studentName || '').localeCompare(b.studentName || ''));
-      callback(list);
-    },
-    (error) => {
-      console.error('Realtime students subscription error:', error);
+  return resilientOnSnapshot(
+    (onError, markHealthy) =>
+      onSnapshot(
+        studentsCol,
+        (snapshot) => {
+          markHealthy();
+          const list = snapshot.docs.map((docSnap) => ({
+            id: docSnap.id,
+            ...(docSnap.data() as Omit<Student, 'id'>),
+          }));
+          list.sort((a, b) => (a.studentName || '').localeCompare(b.studentName || ''));
+          callback(list);
+        },
+        onError
+      ),
+    {
+      label: 'subscribeToStudents',
+      operationType: OperationType.LIST,
+      path: `schools/${schoolId}/students`,
     }
   );
 }
@@ -697,41 +705,49 @@ export function subscribeToMarks(
   }
 
   const marksCol = collection(db, 'schools', schoolId, 'marks');
-  return onSnapshot(
-    marksCol,
-    (snapshot) => {
-      const list = snapshot.docs.map((docSnap) => ({
-        id: docSnap.id,
-        ...(docSnap.data() as Omit<MarkRecord, 'id'>),
-      }));
+  return resilientOnSnapshot(
+    (onError, markHealthy) =>
+      onSnapshot(
+        marksCol,
+        (snapshot) => {
+          markHealthy();
+          const list = snapshot.docs.map((docSnap) => ({
+            id: docSnap.id,
+            ...(docSnap.data() as Omit<MarkRecord, 'id'>),
+          }));
 
-      list.sort((a, b) => {
-        const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
-        const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
-        return timeB - timeA;
-      });
+          list.sort((a, b) => {
+            const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
+            const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
+            return timeB - timeA;
+          });
 
-      // Update local storage offline cache
-      if (typeof window !== 'undefined') {
-        try {
-          localStorage.setItem(`vidyalayam_school_marks_${schoolId}`, JSON.stringify(list));
-          localStorage.setItem('vidyalayam_school_marks_last', JSON.stringify(list));
-        } catch (e) {}
-      }
-
-      callback(list);
-    },
-    (error) => {
-      console.error('Realtime marks subscription error:', error);
-      // Fallback: load from local cache if subscription encountered a network hiccup
-      if (typeof window !== 'undefined') {
-        try {
-          const cached = localStorage.getItem(`vidyalayam_school_marks_${schoolId}`);
-          if (cached) {
-            callback(JSON.parse(cached));
+          // Update local storage offline cache
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem(`vidyalayam_school_marks_${schoolId}`, JSON.stringify(list));
+              localStorage.setItem('vidyalayam_school_marks_last', JSON.stringify(list));
+            } catch (e) {}
           }
-        } catch (e) {}
-      }
+
+          callback(list);
+        },
+        onError
+      ),
+    {
+      label: 'subscribeToMarks',
+      operationType: OperationType.LIST,
+      path: `schools/${schoolId}/marks`,
+      onFallback: () => {
+        if (typeof window !== 'undefined') {
+          try {
+            const cached = localStorage.getItem(`vidyalayam_school_marks_${schoolId}`);
+            if (cached) {
+              callback(JSON.parse(cached));
+            }
+          } catch (e) {}
+        }
+      },
     }
   );
 }
@@ -1366,19 +1382,26 @@ export function subscribeToAdmissionApplications(
   callback: (applications: AdmissionApplication[]) => void
 ): () => void {
   const col = collection(db, 'schools', schoolId, 'admissions');
-  return onSnapshot(
-    col,
-    (snapshot) => {
-      const list = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...d.data(),
-      })) as AdmissionApplication[];
-      // Sort newest first
-      list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-      callback(list);
-    },
-    (err) => {
-      console.error('Error in admission applications listener:', err);
+  return resilientOnSnapshot(
+    (onError, markHealthy) =>
+      onSnapshot(
+        col,
+        (snapshot) => {
+          markHealthy();
+          const list = snapshot.docs.map((d) => ({
+            id: d.id,
+            ...d.data(),
+          })) as AdmissionApplication[];
+          // Sort newest first
+          list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+          callback(list);
+        },
+        onError
+      ),
+    {
+      label: 'subscribeToAdmissionApplications',
+      operationType: OperationType.LIST,
+      path: `schools/${schoolId}/admissions`,
     }
   );
 }

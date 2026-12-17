@@ -6,7 +6,6 @@ import {
   Firestore,
   memoryLocalCache,
   enableNetwork,
-  disableNetwork,
   setLogLevel,
 } from 'firebase/firestore';
 import firebaseConfigData from '../../firebase-applet-config.json';
@@ -112,50 +111,40 @@ export async function ensureFirestoreOnline(): Promise<void> {
   }
 }
 
-let lastNetworkResetAt = 0;
-let networkResetInFlight: Promise<void> | null = null;
-
 /**
- * Force-cycles Firestore's network transport to break any half-open mobile TCP socket
- * that stalled while the app was backgrounded or switching networks (5G <-> Wi-Fi).
+ * Safely wake Firestore network without calling disableNetwork() while active
+ * onSnapshot listeners are open (calling disableNetwork+enableNetwork rapidly
+ * causes "FirebaseError: Target ID already exists" in the Watch stream).
  */
-export async function resetFirestoreNetwork(force = false): Promise<void> {
-  if (!firestoreInstance) return;
-  const now = Date.now();
-  if (!force && now - lastNetworkResetAt < 6000) {
-    return ensureFirestoreOnline();
-  }
-  if (networkResetInFlight) return networkResetInFlight;
-
-  lastNetworkResetAt = now;
-  networkResetInFlight = (async () => {
-    try {
-      await disableNetwork(firestoreInstance);
-      await new Promise((r) => setTimeout(r, 120));
-      await enableNetwork(firestoreInstance);
-    } catch {
-      try {
-        await enableNetwork(firestoreInstance);
-      } catch {}
-    } finally {
-      networkResetInFlight = null;
-    }
-  })();
-
-  return networkResetInFlight;
+export async function resetFirestoreNetwork(_force = false): Promise<void> {
+  await ensureFirestoreOnline();
 }
 
-// Automatically recover stalled mobile sockets on online, resume, or returning from background
+// Validate connection on startup in browser environments without throwing on transient offline
+if (typeof window !== 'undefined') {
+  import('firebase/firestore')
+    .then(({ doc, getDocFromServer }) =>
+      getDocFromServer(doc(firestoreInstance, 'test', 'connection')).catch((error: any) => {
+        if (error instanceof Error && error.message.includes('the client is offline')) {
+          console.warn('[Firestore] Connection check: client appears offline or unreachable.');
+        }
+      })
+    )
+    .catch(() => {});
+}
+
+// Automatically wake network & notify listeners to re-sync on online, resume, or returning from background
 if (typeof window !== 'undefined') {
   let hiddenAt = 0;
 
-  const notifyResumed = (shouldResetSocket: boolean) => {
-    const recovery = shouldResetSocket ? resetFirestoreNetwork() : ensureFirestoreOnline();
-    recovery
+  const notifyResumed = (shouldReattach: boolean) => {
+    ensureFirestoreOnline()
       .catch(() => {})
       .finally(() => {
         try {
-          window.dispatchEvent(new CustomEvent('vidyalayam_app_resumed', { detail: { reset: shouldResetSocket } }));
+          window.dispatchEvent(
+            new CustomEvent('vidyalayam_app_resumed', { detail: { reset: shouldReattach } })
+          );
         } catch {}
       });
   };
@@ -174,8 +163,7 @@ if (typeof window !== 'undefined') {
     } else if (document.visibilityState === 'visible') {
       const hiddenDuration = hiddenAt > 0 ? Date.now() - hiddenAt : 0;
       hiddenAt = 0;
-      // If backgrounded for > 5 seconds, cycle the socket so stalled listeners recover immediately
-      notifyResumed(hiddenDuration > 5000);
+      notifyResumed(hiddenDuration > 15000);
     }
   });
 }

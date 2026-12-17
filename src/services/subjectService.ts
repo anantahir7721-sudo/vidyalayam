@@ -9,6 +9,7 @@ import {
   onSnapshot,
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
+import { resilientOnSnapshot, OperationType } from '../firebase/resilientSnapshot';
 import { AllowedStandard, StandardSubject, SubjectSection } from '../types';
 import { EKAM_KASOTI_SUBJECTS, SubjectConfig } from '../data/ekamKasotiConfig';
 
@@ -55,18 +56,25 @@ export function subscribeToCustomSubjects(
   callback: (subjects: StandardSubject[]) => void
 ): () => void {
   const subjectsCol = collection(db, 'schools', schoolId, 'standards', String(standard), 'subjects');
-  return onSnapshot(
-    subjectsCol,
-    (snapshot) => {
-      const list = snapshot.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<StandardSubject, 'id'>),
-      }));
-      list.sort((a, b) => (a.subjectName || '').localeCompare(b.subjectName || ''));
-      callback(list);
-    },
-    (err) => {
-      console.error(`Error subscribing to subjects for standard ${standard}:`, err);
+  return resilientOnSnapshot(
+    (onError, markHealthy) =>
+      onSnapshot(
+        subjectsCol,
+        (snapshot) => {
+          markHealthy();
+          const list = snapshot.docs.map((d) => ({
+            id: d.id,
+            ...(d.data() as Omit<StandardSubject, 'id'>),
+          }));
+          list.sort((a, b) => (a.subjectName || '').localeCompare(b.subjectName || ''));
+          callback(list);
+        },
+        onError
+      ),
+    {
+      label: `subscribeToCustomSubjects(${standard})`,
+      operationType: OperationType.LIST,
+      path: `schools/${schoolId}/standards/${standard}/subjects`,
     }
   );
 }
