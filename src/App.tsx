@@ -57,7 +57,6 @@ import {
   getMarks,
   flushPendingMarksQueue,
 } from './services/firestoreService';
-import { ensureFirestoreOnline, resetFirestoreNetwork } from './firebase/config';
 import { subscribeToStaff } from './services/staffService';
 import {
   getStoredStudentSession,
@@ -266,19 +265,20 @@ export default function App() {
   );
   const [showOnlineRestored, setShowOnlineRestored] = useState(false);
 
+  const schoolIdRef = useRef<string | null>(null);
+  schoolIdRef.current = school?.id ?? null;
+
   useEffect(() => {
-    // Actively wake up Firestore network on mount
-    ensureFirestoreOnline().catch(() => {});
+    let onlineTimer: ReturnType<typeof setTimeout> | null = null;
 
     const handleOnline = () => {
       setIsOnline(true);
       setShowOnlineRestored(true);
-      ensureFirestoreOnline().catch(() => {});
-      if (school?.id) {
-        flushPendingMarksQueue(school.id).catch(() => {});
+      if (schoolIdRef.current) {
+        flushPendingMarksQueue(schoolIdRef.current).catch(() => {});
       }
-      const timer = setTimeout(() => setShowOnlineRestored(false), 3500);
-      return () => clearTimeout(timer);
+      if (onlineTimer) clearTimeout(onlineTimer);
+      onlineTimer = setTimeout(() => setShowOnlineRestored(false), 3500);
     };
     const handleOffline = () => {
       setIsOnline(false);
@@ -289,10 +289,11 @@ export default function App() {
     window.addEventListener('offline', handleOffline);
 
     return () => {
+      if (onlineTimer) clearTimeout(onlineTimer);
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [school?.id]);
+  }, []);
 
   // Automated 06:00 AM, 02:00 PM, 06:00 PM Scheduled Notifications Engine
   useEffect(() => {
@@ -608,18 +609,19 @@ export default function App() {
       setStaffList(fetchedStaff);
     });
 
-    // Active silent fetch helper for mobile stalls or app resume
-    const silentFetchFromServer = async (resetSocket = false) => {
+    // Active silent fetch helper for mobile stalls or app resume (never resets Watch stream)
+    const withFetchTimeout = <T,>(promise: Promise<T>, ms = 8000): Promise<T | null> =>
+      Promise.race([
+        promise.catch(() => null),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+      ]);
+
+    const silentFetchFromServer = async () => {
       if (!isMounted) return;
       try {
-        if (resetSocket) {
-          await resetFirestoreNetwork().catch(() => {});
-        } else {
-          await ensureFirestoreOnline().catch(() => {});
-        }
         const [fetchedStudents, fetchedMarks] = await Promise.all([
-          getStudents(school.id).catch(() => null),
-          getMarks(school.id).catch(() => null),
+          withFetchTimeout(getStudents(school.id)),
+          withFetchTimeout(getMarks(school.id)),
         ]);
         if (!isMounted) return;
         if (Array.isArray(fetchedStudents)) {
@@ -642,7 +644,7 @@ export default function App() {
     // If real-time snapshot hasn't responded within 3.5s (e.g. mobile handover), actively fetch without tearing down listeners
     const stallKickTimer = setTimeout(() => {
       if (isMounted && (!studentsLoaded || !marksLoaded)) {
-        silentFetchFromServer(false);
+        silentFetchFromServer();
       }
     }, 3500);
 
@@ -654,7 +656,7 @@ export default function App() {
     // Seamless auto-sync when app returns from background or regains internet
     const handleAppResumed = () => {
       if (!isMounted) return;
-      silentFetchFromServer(false);
+      silentFetchFromServer();
       flushPendingMarksQueue(school.id).catch(() => {});
     };
     window.addEventListener('vidyalayam_app_resumed', handleAppResumed);

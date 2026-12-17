@@ -786,40 +786,43 @@ async function startServer() {
 
       // 2. Fetch latest release info to verify APK asset and dynamic version
       try {
-        const relRes = await fetch(`https://api.github.com/repos/${repo}/releases/tags/latest`, {
-          headers: {
-            Accept: 'application/vnd.github.v3+json',
-            'User-Agent': 'Vidyalayam-App-Server',
-          },
-          signal: AbortSignal.timeout(7000),
-        });
-        if (relRes.ok) {
-          const relData = await relRes.json();
-          if (relData) {
-            if (relData.name) releaseName = relData.name;
-            if (relData.tag_name) tagName = relData.tag_name;
-            if (relData.html_url) releaseUrl = relData.html_url;
+        const fetchRel = async (url: string) => {
+          const r = await fetch(url, {
+            headers: {
+              Accept: 'application/vnd.github.v3+json',
+              'User-Agent': 'Vidyalayam-App-Server',
+            },
+            signal: AbortSignal.timeout(7000),
+          });
+          return r.ok ? r.json() : null;
+        };
+        const relData =
+          (await fetchRel(`https://api.github.com/repos/${repo}/releases/latest`)) ||
+          (await fetchRel(`https://api.github.com/repos/${repo}/releases/tags/latest`));
+        if (relData) {
+          if (relData.name) releaseName = relData.name;
+          if (relData.tag_name) tagName = relData.tag_name;
+          if (relData.html_url) releaseUrl = relData.html_url;
 
-            const vm = (relData.name || '').match(/v?(\d+\.\d+\.?\d*)/i);
-            if (vm) {
-              versionName = vm[0].startsWith('v') ? vm[0] : 'v' + vm[0];
+          const vm = (relData.name || '').match(/v?(\d+\.\d+\.?\d*)/i);
+          if (vm) {
+            versionName = vm[0].startsWith('v') ? vm[0] : 'v' + vm[0];
+          }
+
+          // Extract the release commit SHA from release body (e.g., - **Commit**: `...`)
+          if (relData.body) {
+            const commitMatch = relData.body.match(/`([0-9a-f]{40})`/i) || relData.body.match(/Commit\*\*:\s*`?([0-9a-f]{7,40})`?/i);
+            if (commitMatch) {
+              releaseCommitSha = commitMatch[1];
             }
+          }
 
-            // Extract the release commit SHA from release body (e.g., - **Commit**: `...`)
-            if (relData.body) {
-              const commitMatch = relData.body.match(/`([0-9a-f]{40})`/i) || relData.body.match(/Commit\*\*:\s*`?([0-9a-f]{7,40})`?/i);
-              if (commitMatch) {
-                releaseCommitSha = commitMatch[1];
-              }
-            }
-
-            if (Array.isArray(relData.assets)) {
-              const apkAsset = relData.assets.find((a: any) =>
-                a.name && (a.name.endsWith('.apk') || a.name === 'app-debug.apk')
-              );
-              if (apkAsset && apkAsset.browser_download_url) {
-                apkDownloadUrl = apkAsset.browser_download_url;
-              }
+          if (Array.isArray(relData.assets)) {
+            const apkAsset = relData.assets.find((a: any) =>
+              a.name && (a.name.endsWith('.apk') || a.name === 'app-debug.apk')
+            );
+            if (apkAsset && apkAsset.browser_download_url) {
+              apkDownloadUrl = apkAsset.browser_download_url;
             }
           }
         }
@@ -867,7 +870,13 @@ async function startServer() {
       if (!repo || repo === 'anantahir7721/vidyalayam' || repo === 'anantahir7721-sudo/vidyalayam') {
         repo = 'anantahir7721-sudo/Vidyalayam-releases';
       }
-      const directUrl = `https://github.com/${repo}/releases/download/latest/app-debug.apk`;
+      const requestedUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+      const isSafeGitHubAsset =
+        requestedUrl.startsWith('https://github.com/anantahir7721-sudo/') &&
+        requestedUrl.endsWith('.apk');
+      const directUrl = isSafeGitHubAsset
+        ? requestedUrl
+        : `https://github.com/${repo}/releases/download/latest/app-debug.apk`;
 
       const ghResponse = await fetch(directUrl, {
         redirect: 'follow',
@@ -1146,16 +1155,22 @@ async function startServer() {
   async function checkGitHubCommitsBackground() {
     const repo = 'anantahir7721-sudo/Vidyalayam-releases';
     try {
-      const res = await fetch(`https://api.github.com/repos/${repo}/releases/tags/latest`, {
-        headers: {
-          Accept: 'application/vnd.github.v3+json',
-          'User-Agent': 'Vidyalayam-Auto-Update-Monitor',
-        },
-        signal: AbortSignal.timeout(6000),
-      });
+      const fetchRel = async (url: string) => {
+        const r = await fetch(url, {
+          headers: {
+            Accept: 'application/vnd.github.v3+json',
+            'User-Agent': 'Vidyalayam-Auto-Update-Monitor',
+          },
+          signal: AbortSignal.timeout(6000),
+        });
+        return r.ok ? r.json() : null;
+      };
 
-      if (res.ok) {
-        const relData = await res.json();
+      const relData =
+        (await fetchRel(`https://api.github.com/repos/${repo}/releases/latest`)) ||
+        (await fetchRel(`https://api.github.com/repos/${repo}/releases/tags/latest`));
+
+      if (relData) {
         const releaseName = String(relData.name || '');
         const body = String(relData.body || '');
         const commitMatch =

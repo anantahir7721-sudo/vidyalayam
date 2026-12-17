@@ -1321,6 +1321,7 @@ export async function getParentMessageBroadcasts(
  * Accessible from the login screen so students/parents can find their school.
  */
 export async function getSchoolsForAdmissionDirectory(): Promise<School[]> {
+  const cacheKey = 'vidyalayam_admission_schools_cache';
   try {
     const schoolsCol = collection(db, 'schools');
     const snap = await getDocs(schoolsCol);
@@ -1330,9 +1331,21 @@ export async function getSchoolsForAdmissionDirectory(): Promise<School[]> {
     })) as School[];
 
     // Filter approved schools or active legacy schools
-    return schools.filter((s) => s.status === 'approved' || !s.status);
+    const approved = schools.filter((s) => s.status === 'approved' || !s.status);
+    try {
+      if (typeof localStorage !== 'undefined' && approved.length > 0) {
+        localStorage.setItem(cacheKey, JSON.stringify(approved));
+      }
+    } catch {}
+    return approved;
   } catch (err) {
-    console.error('Error fetching schools for admission directory:', err);
+    console.warn('Admission directory fetch note (using cache):', err);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) return JSON.parse(cached) as School[];
+      }
+    } catch {}
     return [];
   }
 }
@@ -1593,20 +1606,28 @@ export function subscribeExamReleaseConfigs(
   }
 
   const colRef = collection(db, 'schools', cleanSchoolId, 'exam_releases');
-  const unsubFirestore = onSnapshot(
-    colRef,
-    (snap) => {
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as ExamReleaseConfig));
-      try {
-        localStorage.setItem(`vidyalayam_exam_releases_${cleanSchoolId}`, JSON.stringify(list));
-      } catch {}
-      callback(list);
-    },
-    (err) => {
-      console.warn('[Firestore] subscribeExamReleaseConfigs error (using cache):', err);
-      // Fallback to local storage if Firestore connection has issues
-      const cached = loadLocalConfigs();
-      if (cached.length > 0) callback(cached);
+  const unsubFirestore = resilientOnSnapshot(
+    (onError, markHealthy) =>
+      onSnapshot(
+        colRef,
+        (snap) => {
+          markHealthy();
+          const list = snap.docs.map((d) => ({ id: d.id, ...d.data() } as ExamReleaseConfig));
+          try {
+            localStorage.setItem(`vidyalayam_exam_releases_${cleanSchoolId}`, JSON.stringify(list));
+          } catch {}
+          callback(list);
+        },
+        onError
+      ),
+    {
+      label: 'subscribeExamReleaseConfigs',
+      operationType: OperationType.LIST,
+      path: `schools/${cleanSchoolId}/exam_releases`,
+      onFallback: () => {
+        const cached = loadLocalConfigs();
+        if (cached.length > 0) callback(cached);
+      },
     }
   );
 

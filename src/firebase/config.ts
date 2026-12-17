@@ -5,11 +5,11 @@ import {
   initializeFirestore,
   Firestore,
   memoryLocalCache,
-  enableNetwork,
+  doc,
+  getDocFromServer,
   setLogLevel,
 } from 'firebase/firestore';
 import firebaseConfigData from '../../firebase-applet-config.json';
-import { isNativeApp } from '../utils/apiConfig';
 
 // Intercept and handle benign Firestore offline / 10s backend connection notices gracefully
 if (typeof console !== 'undefined') {
@@ -64,13 +64,10 @@ if (typeof window !== 'undefined') {
 
 /**
  * The single, consistent Firestore database instance for the entire application.
- * On Native Android APK (Capacitor WebView), forces long-polling to eliminate stalled
- * half-open WebChannel sockets during backgrounding and 5G/Wi-Fi handovers.
+ * Uses experimentalForceLongPolling to avoid WebChannel buffering-proxy transport
+ * switches and half-open socket stalls across both proxied Web iframes and Native Android APK.
  */
-const nativeMobile = isNativeApp();
-const transportConfig = nativeMobile
-  ? { experimentalForceLongPolling: true }
-  : { experimentalAutoDetectLongPolling: true };
+const transportConfig = { experimentalForceLongPolling: true };
 
 let firestoreInstance: Firestore;
 try {
@@ -99,54 +96,43 @@ try {
 }
 
 /**
- * Actively ensure Firestore network client is running whenever online
+ * Firestore starts with network enabled by default and automatically recovers
+ * connectivity via BrowserConnectivityMonitor. Do NOT call enableNetwork() or
+ * disableNetwork() while active onSnapshot listeners are open, as Firebase JS SDK
+ * resets PersistentListenStream state without closing the underlying stream
+ * (causing ca9/b815 assertions and Target ID already exists errors).
  */
 export async function ensureFirestoreOnline(): Promise<void> {
-  try {
-    if (firestoreInstance) {
-      await enableNetwork(firestoreInstance);
-    }
-  } catch {
-    // Harmless if already enabled
-  }
+  // Intentionally a safe no-op; SDK manages network state automatically.
 }
 
-/**
- * Safely wake Firestore network without calling disableNetwork() while active
- * onSnapshot listeners are open (calling disableNetwork+enableNetwork rapidly
- * causes "FirebaseError: Target ID already exists" in the Watch stream).
- */
 export async function resetFirestoreNetwork(_force = false): Promise<void> {
-  await ensureFirestoreOnline();
+  // Intentionally a safe no-op; avoid tearing down live Watch streams.
 }
 
 // Validate connection on startup in browser environments without throwing on transient offline
-if (typeof window !== 'undefined') {
-  import('firebase/firestore')
-    .then(({ doc, getDocFromServer }) =>
-      getDocFromServer(doc(firestoreInstance, 'test', 'connection')).catch((error: any) => {
-        if (error instanceof Error && error.message.includes('the client is offline')) {
-          console.warn('[Firestore] Connection check: client appears offline or unreachable.');
-        }
-      })
-    )
-    .catch(() => {});
+async function testConnection() {
+  if (typeof window === 'undefined') return;
+  try {
+    await getDocFromServer(doc(firestoreInstance, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.warn('[Firestore] Connection check: client appears offline or unreachable.');
+    }
+  }
 }
+testConnection();
 
-// Automatically wake network & notify listeners to re-sync on online, resume, or returning from background
+// Notify listeners to refresh stale data on online, resume, or returning from background
 if (typeof window !== 'undefined') {
   let hiddenAt = 0;
 
-  const notifyResumed = (shouldReattach: boolean) => {
-    ensureFirestoreOnline()
-      .catch(() => {})
-      .finally(() => {
-        try {
-          window.dispatchEvent(
-            new CustomEvent('vidyalayam_app_resumed', { detail: { reset: shouldReattach } })
-          );
-        } catch {}
-      });
+  const notifyResumed = (shouldRefresh: boolean) => {
+    try {
+      window.dispatchEvent(
+        new CustomEvent('vidyalayam_app_resumed', { detail: { reset: shouldRefresh } })
+      );
+    } catch {}
   };
 
   window.addEventListener('online', () => {
@@ -163,7 +149,9 @@ if (typeof window !== 'undefined') {
     } else if (document.visibilityState === 'visible') {
       const hiddenDuration = hiddenAt > 0 ? Date.now() - hiddenAt : 0;
       hiddenAt = 0;
-      notifyResumed(hiddenDuration > 15000);
+      if (hiddenDuration > 15000) {
+        notifyResumed(true);
+      }
     }
   });
 }

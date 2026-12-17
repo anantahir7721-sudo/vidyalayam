@@ -5,6 +5,7 @@
 
 import { apiUrl } from '../utils/apiConfig';
 import { db } from '../firebase/config';
+import { resilientOnSnapshot, OperationType } from '../firebase/resilientSnapshot';
 import { collection, query, where, limit, onSnapshot } from 'firebase/firestore';
 import { sendNotification } from '../utils/notificationUtils';
 
@@ -623,43 +624,50 @@ export function subscribeToGitHubPushNotifications(
     );
 
     let isInitialFirestore = true;
-    firestoreUnsub = onSnapshot(
-      q,
-      (snapshot) => {
-        if (!isSubscribed) return;
-        if (isInitialFirestore) {
-          isInitialFirestore = false;
-          // Record current SHAs so opening the app doesn't re-alert old pushes
-          snapshot.docs.forEach((doc) => {
-            const d = doc.data();
-            const metaSha = d?.metadata?.sha;
-            if (metaSha && !localStorage.getItem('vidyalayam_last_notified_commit')) {
-              localStorage.setItem('vidyalayam_last_notified_commit', metaSha);
-            }
-          });
-          return;
-        }
-
-        snapshot.docChanges().forEach((change) => {
-          if (change.type === 'added') {
-            const d = change.doc.data();
-            if (d && d.metadata?.isGitHubPush) {
-              handleIncomingPush({
-                sha: d.metadata.sha,
-                shortSha: d.metadata.shortSha,
-                message: d.metadata.commitMessage,
-                author: d.metadata.author,
-                repo: d.metadata.repo,
-                title: d.title,
-                body: d.body,
-                apkDownloadUrl: d.metadata.apkDownloadUrl,
+    firestoreUnsub = resilientOnSnapshot(
+      (onError, markHealthy) =>
+        onSnapshot(
+          q,
+          (snapshot) => {
+            markHealthy();
+            if (!isSubscribed) return;
+            if (isInitialFirestore) {
+              isInitialFirestore = false;
+              // Record current SHAs so opening the app doesn't re-alert old pushes
+              snapshot.docs.forEach((doc) => {
+                const d = doc.data();
+                const metaSha = d?.metadata?.sha;
+                if (metaSha && !localStorage.getItem('vidyalayam_last_notified_commit')) {
+                  localStorage.setItem('vidyalayam_last_notified_commit', metaSha);
+                }
               });
+              return;
             }
-          }
-        });
-      },
-      (err) => {
-        console.warn('[AppUpdate] Firestore update listener warning:', err);
+
+            snapshot.docChanges().forEach((change) => {
+              if (change.type === 'added') {
+                const d = change.doc.data();
+                if (d && d.metadata?.isGitHubPush) {
+                  handleIncomingPush({
+                    sha: d.metadata.sha,
+                    shortSha: d.metadata.shortSha,
+                    message: d.metadata.commitMessage,
+                    author: d.metadata.author,
+                    repo: d.metadata.repo,
+                    title: d.title,
+                    body: d.body,
+                    apkDownloadUrl: d.metadata.apkDownloadUrl,
+                  });
+                }
+              }
+            });
+          },
+          onError
+        ),
+      {
+        label: 'subscribeToGitHubPushNotifications',
+        operationType: OperationType.LIST,
+        path: 'system_notifications',
       }
     );
   } catch (fsErr) {

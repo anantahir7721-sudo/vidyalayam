@@ -20,7 +20,7 @@ import {
   where,
   getDocs,
 } from 'firebase/firestore';
-import { auth, db, resetFirestoreNetwork } from '../firebase/config';
+import { auth, db } from '../firebase/config';
 import { resilientOnSnapshot, OperationType } from '../firebase/resilientSnapshot';
 import { School } from '../types';
 import { checkIsAdmin } from './adminService';
@@ -605,6 +605,7 @@ export function subscribeToSchoolProfile(
             const rawData = snap.data() as School;
             callback({
               ...rawData,
+              id: snap.id,
               status: rawData.status || 'approved',
             });
           } else {
@@ -703,9 +704,9 @@ export function subscribeToAuth(callback: (payload: AuthSubscriptionPayload) => 
         try {
           resolved = await resolveRoleFromServer();
         } catch (firstErr) {
-          // Transient mobile socket stall — cycle Firestore transport and retry once seamlessly
-          console.warn('[subscribeToAuth] First role lookup stalled, resetting Firestore network and retrying:', firstErr);
-          await resetFirestoreNetwork(true).catch(() => {});
+          // Transient mobile latency — wait briefly and retry role lookup without resetting Watch streams
+          console.warn('[subscribeToAuth] First role lookup stalled, retrying:', firstErr);
+          await new Promise((resolve) => setTimeout(resolve, 600));
           resolved = await resolveRoleFromServer();
         }
 
