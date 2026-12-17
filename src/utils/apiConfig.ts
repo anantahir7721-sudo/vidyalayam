@@ -75,20 +75,46 @@ export function apiUrl(endpoint: string): string {
 export async function apiFetch(
   endpoint: string,
   options: RequestInit = {},
-  timeoutMs = 45000
+  timeoutMs = 20000
 ): Promise<Response> {
   const clean = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
 
-  // In Web browser (local or preview), direct relative fetch is optimal
-  if (!isNativeApp()) {
+  const fetchOnceWithTimeout = async (url: string, perAttemptTimeout: number): Promise<Response> => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), perAttemptTimeout);
+    const onExternalAbort = () => controller.abort();
+    if (options.signal) {
+      if (options.signal.aborted) {
+        clearTimeout(timer);
+        throw new DOMException('Aborted', 'AbortError');
+      }
+      options.signal.addEventListener('abort', onExternalAbort, { once: true });
+    }
     try {
-      const mergedSignal = options.signal || controller.signal;
-      return await fetch(clean, { ...options, signal: mergedSignal });
+      return await fetch(url, { ...options, signal: controller.signal });
     } finally {
       clearTimeout(timer);
+      if (options.signal) {
+        options.signal.removeEventListener('abort', onExternalAbort);
+      }
     }
+  };
+
+  // In Web browser (local or preview), direct relative fetch with 1 automatic retry on transient network drop
+  if (!isNativeApp()) {
+    let lastWebErr: any = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await fetchOnceWithTimeout(clean, timeoutMs);
+      } catch (err: any) {
+        lastWebErr = err;
+        if (options.signal?.aborted) throw err;
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 600));
+        }
+      }
+    }
+    throw lastWebErr || new Error(`Network request failed for ${clean}`);
   }
 
   // In Native Android APK, route to live cloud backend with auto-failover
@@ -104,21 +130,12 @@ export async function apiFetch(
   let lastError: any = null;
   for (let i = 0; i < targetUrls.length; i++) {
     const targetUrl = targetUrls[i];
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const mergedSignal = options.signal || controller.signal;
-      const res = await fetch(targetUrl, {
-        ...options,
-        signal: mergedSignal,
-      });
-      return res;
+      return await fetchOnceWithTimeout(targetUrl, timeoutMs);
     } catch (err: any) {
       lastError = err;
       if (options.signal?.aborted) throw err;
       console.warn(`[APK Network] Fallback attempt from ${targetUrl} due to:`, err?.message || err);
-    } finally {
-      clearTimeout(timer);
     }
   }
 

@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { School, SchoolStatus, PasswordResetRequest, SchoolStorageData, SchoolsStorageSummary } from '../types';
+import {
+  School,
+  SchoolStatus,
+  PasswordResetRequest,
+  SchoolStorageData,
+  SchoolsStorageSummary,
+  PlatformPromotionSettings,
+} from '../types';
 import {
   subscribeToSchools,
   updateSchoolStatus,
@@ -10,6 +17,11 @@ import {
   optimizeAllStoredPhotos,
   PhotoOptimizationResult,
 } from '../services/adminService';
+import {
+  getDefaultPromotionSettings,
+  subscribeToPromotionSettings,
+  updatePromotionSettings,
+} from '../services/promotionDropboxService';
 import { logoutSchool } from '../services/authService';
 import { createAppNotification } from '../services/notificationService';
 import {
@@ -50,6 +62,12 @@ import {
   Camera,
   Sparkles,
   TrendingDown,
+  GraduationCap,
+  Lock,
+  Unlock,
+  ArrowRight,
+  ToggleLeft,
+  ToggleRight,
 } from 'lucide-react';
 import { AdminGenerateTempPasswordModal } from './AdminGenerateTempPasswordModal';
 import { AdminDeleteSchoolModal } from './AdminDeleteSchoolModal';
@@ -121,6 +139,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [storageSearchQuery, setStorageSearchQuery] = useState('');
   const [storageSortBy, setStorageSortBy] = useState<'highest' | 'lowest' | 'docs' | 'name'>('highest');
 
+  // Global Promotion Window Settings
+  const [promotionSettings, setPromotionSettings] = useState<PlatformPromotionSettings>(
+    getDefaultPromotionSettings()
+  );
+  const [updatingPromotion, setUpdatingPromotion] = useState(false);
+
   // Display Admin Identifier without internal domain suffix if present
   const displayAdminId = useMemo(() => {
     if (!adminEmail) return 'Administrator';
@@ -157,14 +181,73 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setResetRequests(requests);
     });
 
+    const unsubscribePromotion = subscribeToPromotionSettings((settings) => {
+      setPromotionSettings(settings);
+    });
+
     // Also fetch initial storage metrics
     fetchStorageMetrics(false);
 
     return () => {
       unsubscribeSchools();
       unsubscribeResetRequests();
+      unsubscribePromotion();
     };
   }, []);
+
+  const handleTogglePromotionWindow = async () => {
+    const nextEnabled = !promotionSettings.isPromotionEnabled;
+    setUpdatingPromotion(true);
+    try {
+      const updated = await updatePromotionSettings(
+        {
+          isPromotionEnabled: nextEnabled,
+          currentAcademicYear: promotionSettings.currentAcademicYear || '2026-27',
+          targetAcademicYear: promotionSettings.targetAcademicYear || '2027-28',
+        },
+        adminEmail
+      );
+      setPromotionSettings(updated);
+      setFeedback({
+        type: 'success',
+        message: nextEnabled
+          ? `✅ વિદ્યાર્થી પ્રમોશન વિન્ડો (${updated.currentAcademicYear} → ${updated.targetAcademicYear}) બધી શાળાઓ માટે ચાલુ (UNLOCK) કરવામાં આવી છે.`
+          : '🔒 વિદ્યાર્થી પ્રમોશન વિન્ડો બંધ (LOCK) કરવામાં આવી છે. ટ્રાન્સફર અને ડ્રોપબોક્સ હંમેશા ચાલુ રહેશે.',
+      });
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'પ્રમોશન સેટિંગ અપડેટ કરવામાં ભૂલ આવી.',
+      });
+    } finally {
+      setUpdatingPromotion(false);
+    }
+  };
+
+  const handleUpdateAcademicYears = async (currentYear: string, targetYear: string) => {
+    setUpdatingPromotion(true);
+    try {
+      const updated = await updatePromotionSettings(
+        {
+          currentAcademicYear: currentYear.trim() || '2026-27',
+          targetAcademicYear: targetYear.trim() || '2027-28',
+        },
+        adminEmail
+      );
+      setPromotionSettings(updated);
+      setFeedback({
+        type: 'success',
+        message: `શૈક્ષણિક વર્ષ અપડેટ થયું: ${updated.currentAcademicYear} → ${updated.targetAcademicYear}`,
+      });
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'શૈક્ષણિક વર્ષ અપડેટ કરવામાં નિષ્ફળતા.',
+      });
+    } finally {
+      setUpdatingPromotion(false);
+    }
+  };
 
   const handleResolveResetRequest = async (requestId: string, currentStatus: string) => {
     try {
@@ -547,6 +630,119 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Global Promotion Window Control Bar (Admin ON/OFF Switch) */}
+        <section
+          aria-label="Global Promotion Control"
+          className={`rounded-2xl border p-4 sm:p-5 shadow-sm transition-all ${
+            promotionSettings.isPromotionEnabled
+              ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700/70'
+              : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80'
+          }`}
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${
+                  promotionSettings.isPromotionEnabled
+                    ? 'bg-emerald-600 text-white border-emerald-500 shadow-md shadow-emerald-600/20'
+                    : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                    વાર્ષિક પ્રમોશન નિયંત્રણ (Student Promotion Window)
+                  </h2>
+                  <span
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ${
+                      promotionSettings.isPromotionEnabled
+                        ? 'bg-emerald-600 text-white border-emerald-500'
+                        : 'bg-slate-200 text-slate-700 border-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600'
+                    }`}
+                  >
+                    {promotionSettings.isPromotionEnabled ? (
+                      <>
+                        <Unlock className="w-3 h-3" />
+                        <span>ચાલુ (UNLOCKED)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="w-3 h-3" />
+                        <span>બંધ (LOCKED)</span>
+                      </>
+                    )}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-300">
+                  જ્યારે તમે પ્રમોશન <strong>ચાલુ (ON)</strong> કરશો ત્યારે બધી શાળાઓમાં <strong>Promotion</strong> વિભાગ ખૂલી જશે.{' '}
+                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                    (ટ્રાન્સફર અને ડ્રોપબોક્સ હંમેશા ચાલુ જ રહે છે.)
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {/* Academic Year Badge & Selector */}
+              <div className="flex items-center gap-1.5 bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">વર્ષ:</span>
+                <select
+                  aria-label="Current Academic Year"
+                  disabled={updatingPromotion}
+                  value={promotionSettings.currentAcademicYear || '2026-27'}
+                  onChange={(e) => {
+                    const cur = e.target.value;
+                    const nextMap: Record<string, string> = {
+                      '2025-26': '2026-27',
+                      '2026-27': '2027-28',
+                      '2027-28': '2028-29',
+                      '2028-29': '2029-30',
+                    };
+                    handleUpdateAcademicYears(cur, nextMap[cur] || '2027-28');
+                  }}
+                  className="bg-transparent font-mono font-bold text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                >
+                  <option value="2025-26" className="dark:bg-slate-900">2025-26</option>
+                  <option value="2026-27" className="dark:bg-slate-900">2026-27</option>
+                  <option value="2027-28" className="dark:bg-slate-900">2027-28</option>
+                  <option value="2028-29" className="dark:bg-slate-900">2028-29</option>
+                </select>
+                <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                <span className="font-mono font-extrabold text-emerald-700 dark:text-emerald-400">
+                  {promotionSettings.targetAcademicYear || '2027-28'}
+                </span>
+              </div>
+
+              {/* Big Toggle Switch Button */}
+              <button
+                type="button"
+                disabled={updatingPromotion}
+                onClick={handleTogglePromotionWindow}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm transition-all cursor-pointer shadow-sm active:scale-95 disabled:opacity-60 ${
+                  promotionSettings.isPromotionEnabled
+                    ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                    : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                }`}
+              >
+                {updatingPromotion ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : promotionSettings.isPromotionEnabled ? (
+                  <ToggleRight className="w-5 h-5" />
+                ) : (
+                  <ToggleLeft className="w-5 h-5" />
+                )}
+                <span>
+                  {promotionSettings.isPromotionEnabled
+                    ? 'પ્રમોશન બંધ કરો (Turn OFF)'
+                    : 'પ્રમોશન ચાલુ કરો (Turn ON)'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
 
         {/* 1. Summary Cards (Rendered in Overview, or compact quick view) */}
         {activeCategory === 'overview' && (

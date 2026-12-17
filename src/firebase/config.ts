@@ -6,6 +6,7 @@ import {
   Firestore,
   memoryLocalCache,
   enableNetwork,
+  disableNetwork,
   setLogLevel,
 } from 'firebase/firestore';
 import firebaseConfigData from '../../firebase-applet-config.json';
@@ -64,19 +65,21 @@ if (typeof window !== 'undefined') {
 
 /**
  * The single, consistent Firestore database instance for the entire application.
- * Configured with memoryLocalCache() for direct, instantaneous real-time cloud sync across
- * Native Android APK, Web App, and Preview App.
- *
- * Eliminates all IndexedDB disk locking errors, WebLocks deadlocks, and stale disk cache desync.
- * Uses experimentalAutoDetectLongPolling: true for full duplex WebSockets with automatic fallback.
+ * On Native Android APK (Capacitor WebView), forces long-polling to eliminate stalled
+ * half-open WebChannel sockets during backgrounding and 5G/Wi-Fi handovers.
  */
+const nativeMobile = isNativeApp();
+const transportConfig = nativeMobile
+  ? { experimentalForceLongPolling: true }
+  : { experimentalAutoDetectLongPolling: true };
+
 let firestoreInstance: Firestore;
 try {
   firestoreInstance = initializeFirestore(
     app,
     {
       ignoreUndefinedProperties: true,
-      experimentalAutoDetectLongPolling: true,
+      ...transportConfig,
       localCache: memoryLocalCache(),
     },
     FIRESTORE_DATABASE_ID
@@ -87,7 +90,7 @@ try {
       app,
       {
         ignoreUndefinedProperties: true,
-        experimentalAutoDetectLongPolling: true,
+        ...transportConfig,
       },
       FIRESTORE_DATABASE_ID
     );
@@ -109,16 +112,70 @@ export async function ensureFirestoreOnline(): Promise<void> {
   }
 }
 
-// Automatically wake up Firestore network on online, focus, or visibility restore
+let lastNetworkResetAt = 0;
+let networkResetInFlight: Promise<void> | null = null;
+
+/**
+ * Force-cycles Firestore's network transport to break any half-open mobile TCP socket
+ * that stalled while the app was backgrounded or switching networks (5G <-> Wi-Fi).
+ */
+export async function resetFirestoreNetwork(force = false): Promise<void> {
+  if (!firestoreInstance) return;
+  const now = Date.now();
+  if (!force && now - lastNetworkResetAt < 6000) {
+    return ensureFirestoreOnline();
+  }
+  if (networkResetInFlight) return networkResetInFlight;
+
+  lastNetworkResetAt = now;
+  networkResetInFlight = (async () => {
+    try {
+      await disableNetwork(firestoreInstance);
+      await new Promise((r) => setTimeout(r, 120));
+      await enableNetwork(firestoreInstance);
+    } catch {
+      try {
+        await enableNetwork(firestoreInstance);
+      } catch {}
+    } finally {
+      networkResetInFlight = null;
+    }
+  })();
+
+  return networkResetInFlight;
+}
+
+// Automatically recover stalled mobile sockets on online, resume, or returning from background
 if (typeof window !== 'undefined') {
-  const triggerOnline = () => {
-    ensureFirestoreOnline().catch(() => {});
+  let hiddenAt = 0;
+
+  const notifyResumed = (shouldResetSocket: boolean) => {
+    const recovery = shouldResetSocket ? resetFirestoreNetwork() : ensureFirestoreOnline();
+    recovery
+      .catch(() => {})
+      .finally(() => {
+        try {
+          window.dispatchEvent(new CustomEvent('vidyalayam_app_resumed', { detail: { reset: shouldResetSocket } }));
+        } catch {}
+      });
   };
-  window.addEventListener('online', triggerOnline);
-  window.addEventListener('focus', triggerOnline);
+
+  window.addEventListener('online', () => {
+    notifyResumed(true);
+  });
+
+  document.addEventListener('resume', () => {
+    notifyResumed(true);
+  });
+
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      triggerOnline();
+    if (document.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
+    } else if (document.visibilityState === 'visible') {
+      const hiddenDuration = hiddenAt > 0 ? Date.now() - hiddenAt : 0;
+      hiddenAt = 0;
+      // If backgrounded for > 5 seconds, cycle the socket so stalled listeners recover immediately
+      notifyResumed(hiddenDuration > 5000);
     }
   });
 }

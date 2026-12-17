@@ -262,6 +262,12 @@ export interface Student {
   height?: string | number; // ઊંચાઈ (cm)
   weight?: string | number; // વજન (kg)
   admissionApplicationId?: string; // Linked online admission application if admitted via portal
+  previousStandard?: string;
+  promotionResult?: 'promoted' | 'detained' | 'passed_out';
+  lastPromotedAt?: string;
+  transferredFromSchool?: string;
+  transferredFromDise?: string;
+  transferredAt?: string;
 }
 
 export interface Staff {
@@ -606,4 +612,116 @@ declare global {
     AndroidBridge?: NativeAndroidBridge;
   }
 }
+
+// ============================================================================
+// PROMOTION, TRANSFER & GLOBAL DROPBOX INTERFACES
+// ============================================================================
+
+export type PromotionActionType = 'promote' | 'fail' | 'dropbox';
+
+export interface PlatformPromotionSettings {
+  id: string; // 'promotion'
+  isPromotionEnabled: boolean; // Admin ON/OFF switch (Transfer & Dropbox always stay ON)
+  currentAcademicYear: string; // Default '2026-27'
+  targetAcademicYear: string; // Default '2027-28'
+  noticeMessage?: string;
+  updatedAt: string;
+  updatedBy?: string;
+}
+
+export interface StudentPromotionDecision {
+  studentId: string;
+  action: PromotionActionType;
+  fromStandard: string;
+  toStandard: string; // Next standard (e.g. '10'), same standard for 'fail', 'passed_out' for Std 12 promote, or 'dropbox'
+  reasonNote?: string;
+  updatedAt: string;
+}
+
+export interface PromotionDraft {
+  id: string; // e.g. '2026-27'
+  schoolId: string;
+  academicYear: string;
+  decisions: Record<string, StudentPromotionDecision>;
+  updatedAt: string;
+}
+
+export type DropboxReasonType = 'transfer' | 'dropout';
+
+export interface DropboxStudentRecord {
+  id: string;
+  // Core Student Snapshot
+  studentId: string;
+  studentName: string;
+  standard: string; // Last studied standard
+  section?: string;
+  grNumber?: string;
+  rollNumber?: string;
+  dob?: string;
+  doa?: string;
+  gender?: string;
+  caste?: string;
+  bloodGroup?: string;
+  fatherName?: string;
+  motherName?: string;
+  contactNumber?: string;
+  address?: string;
+  photoUrl?: string;
+  aadhaarNo?: string;
+  diseCode?: string;
+  studentStateCode?: string; // 18-digit UDISE Child UID
+  medium?: string;
+  cwsnDisability?: string;
+  previousYearTotalDays?: string | number;
+  previousYearPresentDays?: string | number;
+  previousYearPercentage?: string | number;
+  height?: string | number;
+  weight?: string | number;
+
+  // Dropbox / Transfer Metadata
+  reason: DropboxReasonType;
+  reasonNote?: string;
+  lcNumber?: string;
+  academicYear: string; // e.g. '2026-27'
+  sourceSchoolId: string;
+  sourceSchoolName: string;
+  sourceSchoolDise: string;
+  sourceSchoolDistrict?: string;
+  status: 'in_dropbox' | 'imported';
+
+  // Claim / Import Tracking
+  importedBySchoolId?: string;
+  importedBySchoolName?: string;
+  importedBySchoolDise?: string;
+  importedIntoStandard?: string;
+  importedAt?: string;
+
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AcademicArchiveStudentRecord {
+  id: string;
+  studentId: string;
+  schoolId: string;
+  academicYear: string; // e.g. '2026-27'
+  studentName: string;
+  standard: string;
+  section?: string;
+  grNumber?: string;
+  rollNumber?: string;
+  dob?: string;
+  gender?: string;
+  fatherName?: string;
+  motherName?: string;
+  contactNumber?: string;
+  diseCode?: string;
+  studentStateCode?: string;
+  outcome: 'promoted' | 'detained' | 'passed_out' | 'transfer' | 'dropout' | 'snapshot';
+  nextStandard?: string;
+  outcomeNote?: string;
+  archivedAt: string;
+  snapshot: Partial<Student>;
+}
+
 

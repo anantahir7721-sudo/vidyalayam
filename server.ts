@@ -2833,23 +2833,26 @@ async function startServer() {
         });
       }
 
-      const systemPrompt = `You are an expert Gujarati and bilingual educational examination parser.
-Your task is to extract Multiple Choice Questions (MCQ) from the provided document, image, scanned paper, handwriting, or text.
+      const systemPrompt = `You are an expert Gujarati (GSEB) and bilingual educational examination parser and MCQ creator.
 Supported languages: Gujarati, English, Hindi, Sanskrit.
 
-CRITICAL RULES:
-1. All questions must be strictly Multiple Choice Questions (MCQs) with options A, B, C, D.
-2. DO NOT GUESS OR INVENT CORRECT ANSWERS.
+DETERMINE WHICH MODE APPLIES:
+MODE A — EXTRACTION MODE (if an image/PDF is provided OR the pasted text already contains written questions/options):
+1. Extract every Multiple Choice Question (MCQ) faithfully with options A, B, C, D.
+2. DO NOT GUESS OR INVENT CORRECT ANSWERS in Extraction Mode:
    - If the source paper EXPLICITLY indicates the correct answer (e.g., answer key table, marked checkbox, tick mark, underlined option, or explicit statement like "જવાબ: B"), extract it as 'A', 'B', 'C', or 'D'.
    - If the source paper does NOT explicitly state the correct answer, you MUST set correctAnswer to "" (empty string) and set needsReview to true.
-   - DO NOT silently answer the questions using your own knowledge!
-3. Identify question number, question text, option A, option B, option C, option D, marks (default to 1 if not mentioned).
-4. Assign an aiConfidence level:
-   - "high": Text and options are crystal clear and unambiguous.
-   - "medium": Text is readable but has slight ambiguity, mixed formatting, or minor handwriting blur.
-   - "low": Very blurry, incomplete options, unclear handwriting, or heavy scan artifacts.
-5. In 'reviewNotes', explain in Gujarati why review is needed if confidence is not high or if answer was not explicitly found.
-6. Return ONLY a valid JSON array of objects. Do not wrap in markdown quotes if possible, or return strictly parsable JSON.
+   - DO NOT silently answer extracted questions using your own knowledge!
+3. Assign an aiConfidence level: "high", "medium", or "low", and explain in Gujarati in 'reviewNotes' why review is needed if confidence is not high or answer is missing.
+
+MODE B — GENERATION MODE (if NO image/PDF is attached AND the text is a short topic/subject request like "std 9 science 5 prashno", "ધોરણ 10 ગણિત 5 પ્રશ્નો", "class 8 english grammar 10 mcq"):
+1. Generate the exact number of high-quality, curriculum-accurate GSEB MCQs requested (default 5 if no count specified, max 30).
+2. Write the questions and options in Gujarati by default (unless the prompt explicitly asks for English, Hindi, or Sanskrit).
+3. Include clear options A, B, C, D and set the verified correctAnswer ('A', 'B', 'C', or 'D'), aiConfidence: "high", needsReview: false, reviewNotes: "".
+
+COMMON RULES:
+- Identify/assign sequential questionNumber (1, 2, 3...), questionText, optionA, optionB, optionC, optionD, marks (default to 1 if not mentioned).
+- Return ONLY a valid JSON array of objects. Do not wrap in markdown quotes if possible, or return strictly parsable JSON.
 
 Schema per question:
 {
@@ -2904,7 +2907,7 @@ Schema per question:
       }
 
       const userText = text
-        ? `Please extract all MCQs from this content:\n\n${text}`
+        ? `Process this input (extract MCQs if it contains questions, or generate the requested GSEB MCQs if it is a topic/subject prompt):\n\n${text}`
         : 'Please extract all MCQ questions from this image/document.';
 
       parts.push({ text: userText });

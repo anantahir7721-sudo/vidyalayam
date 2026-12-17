@@ -74,6 +74,38 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // Global Platform Settings (e.g. Promotion Window ON/OFF, Academic Year)
+    match /platform_settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Global Student Dropbox (Transfers & Dropouts searchable across schools)
+    match /dropbox/{dropboxId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        request.resource.data.sourceSchoolId is string &&
+        isSchoolOwner(request.resource.data.sourceSchoolId)
+      );
+      allow update: if isAdmin() || (
+        isAuthenticated() && (
+          isSchoolOwner(resource.data.sourceSchoolId) ||
+          (
+            resource.data.status == 'in_dropbox' &&
+            request.resource.data.status == 'imported' &&
+            request.resource.data.importedBySchoolId is string &&
+            isSchoolOwner(request.resource.data.importedBySchoolId)
+          )
+        )
+      );
+      allow delete: if isAdmin() || (
+        isAuthenticated() &&
+        resource.data.sourceSchoolId is string &&
+        isSchoolOwner(resource.data.sourceSchoolId)
+      );
+    }
+
     // School profile document: /schools/{schoolId}
     match /schools/{schoolId} {
       // Public directory read: enables students and public to verify school by 11-digit DISE code
@@ -187,6 +219,16 @@ service cloud.firestore {
         match /{allChildren=**} {
           allow read, write, delete: if true;
         }
+      }
+
+      // Subcollection: Promotion Drafts (Persistent teacher promotion markings)
+      match /promotion_drafts/{draftId} {
+        allow read, write, delete: if isSchoolOwner(schoolId) || isAdmin();
+      }
+
+      // Subcollection: Academic Archives (Preserved year-wise student data e.g. 2026-27)
+      match /academic_archives/{allChildren=**} {
+        allow read, write, delete: if isSchoolOwner(schoolId) || isAdmin();
       }
 
       // All other school-specific subcollections

@@ -32,6 +32,7 @@ import {
   Cake,
   FileSpreadsheet,
   Send,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { ChangePasswordModal } from './ChangePasswordModal';
@@ -56,6 +57,7 @@ export type ActiveTabType =
   | 'idcards'
   | 'certificates'
   | 'outward_letters'
+  | 'promotion_dropbox'
   | 'reports'
   | 'profile'
   | 'subjects'
@@ -177,6 +179,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   ];
 
   const moreTabs: { id: ActiveTabType; label: string; icon: React.ReactNode }[] = [
+    { id: 'promotion_dropbox', label: '🔄 પ્રમોશન & ડ્રોપબોક્સ (Promotion)', icon: <ArrowRightLeft className="w-3.5 h-3.5 text-emerald-500" /> },
     { id: 'outward_letters', label: '✉️ જાવક પત્ર (Outward Letter)', icon: <Send className="w-3.5 h-3.5 text-blue-500" /> },
     { id: 'exams', label: 'પરીક્ષાઓ & કસોટી', icon: <ClipboardList className="w-3.5 h-3.5 text-orange-500" /> },
     { id: 'certificates', label: 'બોનાફાઈડ / પ્રમાણપત્ર', icon: <FileText className="w-3.5 h-3.5" /> },

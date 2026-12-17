@@ -2664,6 +2664,8 @@ export const Class9ResultManager: React.FC<Class9ResultManagerProps> = ({
                   className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-bold text-slate-800 dark:text-white font-mono text-xs"
                 >
                   <option value="૨૦૨૬–૨૭">૨૦૨૬–૨૭</option>
+                  <option value="2026-27">2026-27</option>
+                  <option value="2027-28">2027-28</option>
                   <option value="૨૦૨૫–૨૬">૨૦૨૫–૨૬</option>
                 </select>
               </div>

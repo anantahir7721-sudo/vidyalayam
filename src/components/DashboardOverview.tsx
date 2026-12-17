@@ -36,6 +36,7 @@ import {
   Cake,
   PartyPopper,
   Send,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { ActiveTabType } from './Navbar';
 import { VidyalayamLogo } from './VidyalayamLogo';
@@ -275,6 +276,15 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       actionText: 'વિદ્યાર્થીઓ જુઓ',
     },
     {
+      id: 'promotion_dropbox' as ActiveTabType,
+      title: '🔄 પ્રમોશન, ટ્રાન્સફર & ડ્રોપબોક્સ (Promotion & Dropbox)',
+      desc: 'વાર્ષિક પ્રમોશન (Promote / Fail / Dropbox), ટ્રાન્સફર/ડ્રોપઆઉટ અને અન્ય શાળાના ડ્રોપબોક્સમાંથી વિદ્યાર્થી શોધી આયાત કરો.',
+      icon: <ArrowRightLeft className="w-5 h-5 text-emerald-500" />,
+      badge: 'Promotion & Dropbox',
+      color: 'hover:border-emerald-500/40',
+      actionText: 'પ્રમોશન / ડ્રોપબોક્સ ખોલો',
+    },
+    {
       id: 'results' as ActiveTabType,
       title: '📊 પરિણામ અને ગુણપત્રક કેન્દ્ર (Results & Marks - Std 9 to 12)',
       desc: 'ધોરણ ૯ થી ૧૨ માટે પ્રથમ, દ્વિતીય, એકમ કસોટી, આંતરિક અને પ્રાયોગિક ગુણ એન્ટ્રી, એક્સેલ જેવી ઓટો ગણતરી, સિદ્ધિ/કૃપા ગુણ અને વાર્ષિક પરિણામ પત્રકો.',
@@ -498,7 +508,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 <Calendar className="w-4 h-4 text-[#9d512d] dark:text-[#f59c73] shrink-0 mt-0.5" />
                 <div>
                   <span className="text-slate-600 dark:text-[#a99f91] block text-[10px] uppercase font-bold">શૈક્ષણિક વર્ષ</span>
-                  <span className="font-bold text-[#9d512d] dark:text-[#f59c73] font-mono">૨૦૨૬–૨૭</span>
+                  <span className="font-bold text-[#9d512d] dark:text-[#f59c73] font-mono">
+                    {school.academicYear || '2026-27'}
+                  </span>
                 </div>
               </div>
             </div>

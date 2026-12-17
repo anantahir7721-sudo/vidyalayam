@@ -11,6 +11,7 @@ import {
   checkStudentUidConflict,
   checkBatchStudentUidConflicts,
 } from '../services/firestoreService';
+import { sendStudentToDropbox } from '../services/promotionDropboxService';
 import { StudentConflictModal } from './StudentConflictModal';
 import {
   downloadStudentTemplate,
@@ -74,6 +75,7 @@ import {
   List,
   MessageSquare,
   Smartphone,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { useDeviceType } from '../utils/useDeviceType';
 
@@ -83,6 +85,7 @@ interface StudentsManagerProps {
   students: Student[];
   onRefresh: () => void;
   onBack?: () => void;
+  onOpenPromotionDropbox?: (subTab?: 'promotion' | 'transfer_dropout' | 'import_dropbox') => void;
 }
 
 export const StudentsManager: React.FC<StudentsManagerProps> = ({
@@ -91,8 +94,14 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
   students,
   onRefresh,
   onBack,
+  onOpenPromotionDropbox,
 }) => {
   const device = useDeviceType();
+  const [quickDropboxStudent, setQuickDropboxStudent] = useState<Student | null>(null);
+  const [quickDropboxReason, setQuickDropboxReason] = useState<'transfer' | 'dropout'>('transfer');
+  const [quickDropboxNote, setQuickDropboxNote] = useState('');
+  const [quickDropboxLc, setQuickDropboxLc] = useState('');
+  const [quickDropboxSubmitting, setQuickDropboxSubmitting] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const [viewLayout, setViewLayout] = useState<'auto' | 'cards' | 'table'>('auto');
   const isCardView = viewLayout === 'cards' || (viewLayout === 'auto' && device.effectiveType === 'mobile');
@@ -1177,6 +1186,18 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
                 <span>ફોટો ડાઉનલોડ (ZIP)</span>
               </button>
 
+              {onOpenPromotionDropbox && (
+                <button
+                  type="button"
+                  onClick={() => onOpenPromotionDropbox('promotion')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 dark:text-emerald-200 border dark:border-emerald-700/70 rounded-xl text-xs sm:text-sm font-bold transition-all shadow-xs min-h-[44px] cursor-pointer"
+                  title="પ્રમોશન, ટ્રાન્સફર અને ડ્રોપબોક્સ"
+                >
+                  <ArrowRightLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>પ્રમોશન & ડ્રોપબોક્સ</span>
+                </button>
+              )}
+
               {/* Template Downloads Menu / Buttons */}
               <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200 dark:border-slate-700/80">
                 <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 px-1.5 flex items-center gap-1">
@@ -1667,6 +1688,19 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
                           </button>
                           <button
                             type="button"
+                            onClick={() => {
+                              setQuickDropboxStudent(st);
+                              setQuickDropboxReason('transfer');
+                              setQuickDropboxNote('');
+                              setQuickDropboxLc('');
+                            }}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-sky-700 hover:bg-sky-50 dark:text-slate-300 dark:hover:text-sky-300 dark:hover:bg-sky-950/40 transition-colors cursor-pointer"
+                            title="ટ્રાન્સફર / ડ્રોપબોક્સ (Transfer or Dropout)"
+                          >
+                            <ArrowRightLeft className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setDeletingStudent(st)}
                             className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:text-red-400 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
                             title="કાઢી નાખો"
@@ -1870,6 +1904,21 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
                                 title="Quick Edit"
                               >
                                 <Edit3 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                              </button>
+
+                              {/* Transfer / Dropbox */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setQuickDropboxStudent(st);
+                                  setQuickDropboxReason('transfer');
+                                  setQuickDropboxNote('');
+                                  setQuickDropboxLc('');
+                                }}
+                                className="p-1.5 rounded-lg text-slate-500 hover:text-sky-700 hover:bg-sky-50 dark:text-slate-300 dark:hover:text-sky-300 dark:hover:bg-sky-950/40 transition-colors cursor-pointer"
+                                title="ટ્રાન્સફર / ડ્રોપબોક્સ (Transfer or Dropout)"
+                              >
+                                <ArrowRightLeft className="w-4 h-4 text-sky-600 dark:text-sky-400" />
                               </button>
 
                               {/* Delete */}
@@ -3400,6 +3449,126 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
         diseCode={school.diseCode}
         initialStandard={selectedStandardFilter !== 'ALL' ? selectedStandardFilter : 'ALL'}
       />
+
+      {/* MODAL 9: QUICK TRANSFER / DROPOUT TO GLOBAL DROPBOX */}
+      {quickDropboxStudent && (
+        <div className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  🔄 ટ્રાન્સફર / ડ્રોપબોક્સ (Send to Dropbox)
+                </h3>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  <strong>{quickDropboxStudent.studentName}</strong> (ધો. {quickDropboxStudent.standard})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuickDropboxStudent(null)}
+                className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setQuickDropboxReason('transfer')}
+                className={`py-2.5 px-3 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
+                  quickDropboxReason === 'transfer'
+                    ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                🔄 ટ્રાન્સફર (Transfer)
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuickDropboxReason('dropout')}
+                className={`py-2.5 px-3 rounded-xl text-xs font-extrabold border cursor-pointer transition-all ${
+                  quickDropboxReason === 'dropout'
+                    ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                📤 ડ્રોપઆઉટ (Dropout)
+              </button>
+            </div>
+
+            {quickDropboxReason === 'transfer' && (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  LC નંબર (વૈકલ્પિક)
+                </label>
+                <input
+                  type="text"
+                  value={quickDropboxLc}
+                  onChange={(e) => setQuickDropboxLc(e.target.value)}
+                  placeholder="દા.ત. LC/2026-27/105"
+                  className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                કારણ / નોંધ (વૈકલ્પિક)
+              </label>
+              <input
+                type="text"
+                value={quickDropboxNote}
+                onChange={(e) => setQuickDropboxNote(e.target.value)}
+                placeholder={quickDropboxReason === 'transfer' ? 'અન્ય શાળામાં પ્રવેશ' : 'અભ્યાસ છોડી દીધો'}
+                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={quickDropboxSubmitting}
+                onClick={() => setQuickDropboxStudent(null)}
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer"
+              >
+                રદ કરો
+              </button>
+              <button
+                type="button"
+                disabled={quickDropboxSubmitting}
+                onClick={async () => {
+                  setQuickDropboxSubmitting(true);
+                  try {
+                    await sendStudentToDropbox(school, quickDropboxStudent, quickDropboxReason, {
+                      reasonNote: quickDropboxNote.trim() || undefined,
+                      lcNumber: quickDropboxLc.trim() || undefined,
+                    });
+                    setImportStatusMessage(
+                      quickDropboxReason === 'transfer'
+                        ? `✅ ${quickDropboxStudent.studentName} ને ટ્રાન્સફર કરી ગ્લોબલ ડ્રોપબોક્સમાં મૂકવામાં આવ્યા છે.`
+                        : `✅ ${quickDropboxStudent.studentName} ને ડ્રોપઆઉટ તરીકે ડ્રોપબોક્સમાં મૂકવામાં આવ્યા છે.`
+                    );
+                    setQuickDropboxStudent(null);
+                    onRefresh();
+                    setTimeout(() => setImportStatusMessage(null), 6000);
+                  } catch (err: any) {
+                    alert(err?.message || 'ડ્રોપબોક્સમાં મૂકવામાં ભૂલ આવી.');
+                  } finally {
+                    setQuickDropboxSubmitting(false);
+                  }
+                }}
+                className={`px-4 py-2 rounded-xl text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer ${
+                  quickDropboxReason === 'transfer' ? 'bg-sky-600 hover:bg-sky-500' : 'bg-rose-600 hover:bg-rose-500'
+                }`}
+              >
+                {quickDropboxSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRightLeft className="w-4 h-4" />}
+                <span>ડ્રોપબોક્સમાં મૂકો</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

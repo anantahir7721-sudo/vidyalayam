@@ -22,6 +22,7 @@ import { OnlineExamManager } from './components/OnlineExamManager';
 import { ExamFileTab } from './components/ExamFileTab';
 import { AdmissionManager } from './components/AdmissionManager';
 import { OutwardLetterManager } from './components/OutwardLetterManager';
+import { PromotionDropboxManager, PromotionDropboxSubTab } from './components/PromotionDropboxManager';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SchoolNoticeBoardTab } from './components/SchoolNoticeBoardTab';
 import { StudentPortal } from './components/StudentPortal';
@@ -56,7 +57,7 @@ import {
   getMarks,
   flushPendingMarksQueue,
 } from './services/firestoreService';
-import { ensureFirestoreOnline } from './firebase/config';
+import { ensureFirestoreOnline, resetFirestoreNetwork } from './firebase/config';
 import { subscribeToStaff } from './services/staffService';
 import {
   getStoredStudentSession,
@@ -213,8 +214,16 @@ export default function App() {
     }
   }, [studentSession]);
 
-  // Active School Data
-  const [students, setStudents] = useState<Student[]>([]);
+  // Active School Data (hydrated instantaneously from local cache to avoid cold-start spinners)
+  const [students, setStudents] = useState<Student[]>(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const cached = localStorage.getItem('vidyalayam_school_students_last');
+        if (cached) return JSON.parse(cached);
+      }
+    } catch {}
+    return [];
+  });
   const [marks, setMarks] = useState<MarkRecord[]>(() => {
     try {
       if (typeof window !== 'undefined') {
@@ -227,6 +236,7 @@ export default function App() {
   const [staffList, setStaffList] = useState<Staff[]>([]);
   const [dataLoading, setDataLoading] = useState(false);
   const [resultsViewMode, setResultsViewMode] = useState<'class9' | 'general'>('class9');
+  const [promoInitialSubTab, setPromoInitialSubTab] = useState<PromotionDropboxSubTab>('promotion');
 
   // Active Navigation Tab History Stack with LocalStorage persistence to survive network reloads
   const [tabHistory, setTabHistory] = useState<ActiveTabType[]>(() => {
@@ -540,31 +550,120 @@ export default function App() {
       return;
     }
 
-    setDataLoading(true);
+    let isMounted = true;
     let studentsLoaded = false;
     let marksLoaded = false;
 
-    const unsubStudents = subscribeToStudents(school.id, (fetchedStudents) => {
-      setStudents(fetchedStudents);
-      studentsLoaded = true;
-      if (marksLoaded) {
-        setDataLoading(false);
+    // Immediately hydrate school-specific cached students/marks so UI never stares at an empty loader
+    let hasCachedData = false;
+    try {
+      const cachedStudentsRaw = localStorage.getItem(`vidyalayam_school_students_${school.id}`);
+      if (cachedStudentsRaw) {
+        const parsed = JSON.parse(cachedStudentsRaw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setStudents(parsed);
+          hasCachedData = true;
+        }
       }
+      const cachedMarksRaw = localStorage.getItem(`vidyalayam_school_marks_${school.id}`);
+      if (cachedMarksRaw) {
+        const parsed = JSON.parse(cachedMarksRaw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMarks(parsed);
+          hasCachedData = true;
+        }
+      }
+    } catch {}
+
+    setDataLoading(!hasCachedData);
+
+    const markLoadedIfReady = () => {
+      if (isMounted && (studentsLoaded || marksLoaded)) {
+        if (studentsLoaded && marksLoaded) {
+          setDataLoading(false);
+        }
+      }
+    };
+
+    const unsubStudents = subscribeToStudents(school.id, (fetchedStudents) => {
+      if (!isMounted) return;
+      setStudents(fetchedStudents);
+      try {
+        localStorage.setItem(`vidyalayam_school_students_${school.id}`, JSON.stringify(fetchedStudents));
+        localStorage.setItem('vidyalayam_school_students_last', JSON.stringify(fetchedStudents));
+      } catch {}
+      studentsLoaded = true;
+      markLoadedIfReady();
     });
 
     const unsubMarks = subscribeToMarks(school.id, (fetchedMarks) => {
+      if (!isMounted) return;
       setMarks(fetchedMarks);
       marksLoaded = true;
-      if (studentsLoaded) {
-        setDataLoading(false);
-      }
+      markLoadedIfReady();
     });
 
     const unsubStaff = subscribeToStaff(school.id, (fetchedStaff) => {
+      if (!isMounted) return;
       setStaffList(fetchedStaff);
     });
 
+    // Active silent fetch helper for mobile stalls or app resume
+    const silentFetchFromServer = async (resetSocket = false) => {
+      if (!isMounted) return;
+      try {
+        if (resetSocket) {
+          await resetFirestoreNetwork().catch(() => {});
+        } else {
+          await ensureFirestoreOnline().catch(() => {});
+        }
+        const [fetchedStudents, fetchedMarks] = await Promise.all([
+          getStudents(school.id).catch(() => null),
+          getMarks(school.id).catch(() => null),
+        ]);
+        if (!isMounted) return;
+        if (Array.isArray(fetchedStudents)) {
+          setStudents(fetchedStudents);
+          studentsLoaded = true;
+          try {
+            localStorage.setItem(`vidyalayam_school_students_${school.id}`, JSON.stringify(fetchedStudents));
+            localStorage.setItem('vidyalayam_school_students_last', JSON.stringify(fetchedStudents));
+          } catch {}
+        }
+        if (Array.isArray(fetchedMarks)) {
+          setMarks(fetchedMarks);
+          marksLoaded = true;
+        }
+      } finally {
+        if (isMounted) setDataLoading(false);
+      }
+    };
+
+    // If real-time snapshot hasn't responded within 3.5s (e.g. mobile handover), actively fetch & wake network
+    const stallKickTimer = setTimeout(() => {
+      if (isMounted && (!studentsLoaded || !marksLoaded)) {
+        silentFetchFromServer(true);
+      }
+    }, 3500);
+
+    // Hard safety cap: NEVER leave dataLoading spinner stuck past 6 seconds
+    const maxSpinnerTimer = setTimeout(() => {
+      if (isMounted) setDataLoading(false);
+    }, 6000);
+
+    // Seamless auto-sync when app returns from background or regains internet
+    const handleAppResumed = () => {
+      if (!isMounted) return;
+      silentFetchFromServer(false);
+      flushPendingMarksQueue(school.id).catch(() => {});
+    };
+    window.addEventListener('vidyalayam_app_resumed', handleAppResumed);
+
     return () => {
+      isMounted = false;
+      clearTimeout(stallKickTimer);
+      clearTimeout(maxSpinnerTimer);
+      window.removeEventListener('vidyalayam_app_resumed', handleAppResumed);
       unsubStudents();
       unsubMarks();
       unsubStaff();
@@ -903,6 +1002,10 @@ export default function App() {
               students={students}
               onRefresh={loadSchoolData}
               onBack={navigateBack}
+              onOpenPromotionDropbox={(subTab = 'promotion') => {
+                setPromoInitialSubTab(subTab);
+                navigateToTab('promotion_dropbox');
+              }}
             />
           )}
 
@@ -1042,6 +1145,17 @@ export default function App() {
             <OutwardLetterManager
               school={school}
               onBack={navigateBack}
+            />
+          )}
+
+          {activeTab === 'promotion_dropbox' && (
+            <PromotionDropboxManager
+              school={school}
+              students={students}
+              marks={marks}
+              onRefresh={loadSchoolData}
+              onBack={navigateBack}
+              initialSubTab={promoInitialSubTab}
             />
           )}
 

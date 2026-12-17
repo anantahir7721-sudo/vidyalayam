@@ -23,7 +23,7 @@ import {
   StudentSession,
 } from '../types';
 import { apiUrl, apiFetch, isNativeApp } from '../utils/apiConfig';
-import { directExtractQuestions } from './directGeminiService';
+import { directExtractQuestions, getGeminiApiKeys } from './directGeminiService';
 export {
   isExamConcluded,
   isExamLive,
@@ -421,16 +421,26 @@ export async function extractQuestionsWithAI(
   },
   onStatusUpdate?: (statusMsg: string) => void
 ): Promise<{ success: boolean; count: number; questions: MCQQuestion[]; error?: string }> {
-  // If running inside Native Android APK, prioritize direct Google Gemini API call
-  if (isNativeApp()) {
+  let directAttempted = false;
+  let directError: Error | null = null;
+  const hasDirectKeys = getGeminiApiKeys().length > 0;
+
+  // If running inside Native Android APK, prioritize direct Google Gemini API call (with 4-key rotation)
+  if (isNativeApp() && hasDirectKeys) {
+    directAttempted = true;
     try {
       if (onStatusUpdate) onStatusUpdate('Google AI સાથે સીધો સંપર્ક થઈ રહ્યો છે...');
       const directResult = await directExtractQuestions(params);
       if (directResult && directResult.questions && directResult.questions.length > 0) {
         return directResult;
       }
+      // Valid empty response from Gemini — return cleanly instead of failing on unreachable backend
+      if (directResult && directResult.success) {
+        return directResult;
+      }
     } catch (directErr: any) {
-      console.warn('[APK Direct AI] Direct call note, falling back to server:', directErr?.message || directErr);
+      directError = directErr instanceof Error ? directErr : new Error(String(directErr));
+      console.warn('[APK Direct AI] Direct call note, falling back to server:', directError.message);
     }
   }
 
@@ -450,7 +460,7 @@ export async function extractQuestionsWithAI(
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(params),
         },
-        60000
+        isNativeApp() ? 20000 : 60000
       );
 
       const data = await res.json().catch(() => ({}));
@@ -492,32 +502,60 @@ export async function extractQuestionsWithAI(
 
       const isTransient = res.status === 503 || res.status === 429 || errorMsg.includes('High Demand') || errorMsg.includes('503');
       if (isTransient && attempt < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await new Promise((resolve) => setTimeout(resolve, 1500));
         continue;
       }
 
       throw new Error(errorMsg);
     } catch (err: any) {
-      lastError = err;
+      lastError = err instanceof Error ? err : new Error(String(err));
+      const isNetworkErr =
+        lastError.message.includes('Failed to fetch') ||
+        lastError.message.includes('NetworkError') ||
+        lastError.message.includes('Load failed') ||
+        lastError.name === 'AbortError';
+
+      // Don't waste time retrying an unreachable Cloud Run URL from native APK if direct failed
+      if (isNativeApp() && isNetworkErr) {
+        break;
+      }
+
       if (attempt < maxAttempts) {
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await new Promise((resolve) => setTimeout(resolve, 1500));
         continue;
       }
     }
   }
 
-  // Final direct fallback if server failed
-  try {
-    if (onStatusUpdate) onStatusUpdate('સીધા AI સર્વિસ સાથે પુનઃપ્રયાસ...');
-    const directFallback = await directExtractQuestions(params);
-    if (directFallback && directFallback.questions && directFallback.questions.length > 0) {
-      return directFallback;
+  // Final direct fallback if not already attempted and local keys exist
+  if (!directAttempted && hasDirectKeys) {
+    try {
+      if (onStatusUpdate) onStatusUpdate('સીધા AI સર્વિસ સાથે પુનઃપ્રયાસ...');
+      const directFallback = await directExtractQuestions(params);
+      if (directFallback && directFallback.questions && directFallback.questions.length > 0) {
+        return directFallback;
+      }
+    } catch (finalDirectErr: any) {
+      directError = finalDirectErr instanceof Error ? finalDirectErr : new Error(String(finalDirectErr));
+      console.warn('Final direct fallback note:', directError.message);
     }
-  } catch (finalDirectErr) {
-    console.warn('Final direct fallback note:', finalDirectErr);
   }
 
-  throw lastError || new Error('AI પ્રશ્ન એક્સટ્રેક્શન નિષ્ફળ રહ્યું. કૃપા કરીને ફરી પ્રયાસ કરો.');
+  // Prefer the real direct AI error over a generic "Failed to fetch" fallback error
+  const finalErr = directError || lastError;
+  const finalMsg = finalErr?.message || '';
+  if (
+    finalMsg.includes('Failed to fetch') ||
+    finalMsg.includes('NetworkError') ||
+    finalMsg.includes('Load failed') ||
+    finalErr?.name === 'AbortError'
+  ) {
+    throw new Error(
+      'ઈન્ટરનેટ અથવા Google AI સર્વર સાથે જોડાણ થઈ શક્યું નથી. કૃપા કરીને નેટવર્ક તપાસીને "🔄 ફરી પ્રયાસ કરો" દબાવો.'
+    );
+  }
+
+  throw finalErr || new Error('AI પ્રશ્ન એક્સટ્રેક્શન નિષ્ફળ રહ્યું. કૃપા કરીને ફરી પ્રયાસ કરો.');
 }
 
 // =========================================================================
@@ -530,9 +568,11 @@ let cachedPerfAnchor: number = 0;
 let isServerTimeSynced = false;
 
 export async function getServerTime(): Promise<number> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3500);
   try {
     const t0 = performance.now();
-    const res = await fetch(apiUrl('/api/time'));
+    const res = await fetch(apiUrl('/api/time'), { signal: controller.signal });
     const t1 = performance.now();
     if (res.ok) {
       const data = await res.json();
@@ -544,7 +584,9 @@ export async function getServerTime(): Promise<number> {
       return trueTime;
     }
   } catch (e) {
-    // If network fails but we had synced previously, compute monotonic time
+    // If network fails/times out, compute monotonic time or local clock immediately
+  } finally {
+    clearTimeout(timer);
   }
 
   if (isServerTimeSynced && cachedPerfAnchor > 0) {
@@ -979,16 +1021,21 @@ export function clearStudentSession() {
 
 export async function fetchStudentExams(token: string) {
   let res: Response | null = null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), isNativeApp() ? 3500 : 8000);
   try {
     res = await fetch(apiUrl('/api/student/exams'), {
       headers: { 'x-student-token': token },
+      signal: controller.signal,
     });
     const contentType = res.headers.get('content-type') || '';
     if (res.ok && contentType.includes('application/json')) {
       return await res.json();
     }
   } catch (netErr) {
-    // Fallback to client-side Firestore
+    // Fast fallback to client-side Firestore
+  } finally {
+    clearTimeout(timer);
   }
 
   // Client Firestore Fallback:
@@ -1436,9 +1483,12 @@ export async function fetchStudentMarks(token: string) {
   const schoolId = session?.school?.id || (session as any)?.schoolId;
   const student = session?.student;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), isNativeApp() ? 3500 : 8000);
   try {
     const res = await fetch(apiUrl('/api/student/my-marks'), {
       headers: { 'x-student-token': token },
+      signal: controller.signal,
     });
     const contentType = res.headers.get('content-type') || '';
     if (res.ok && contentType.includes('application/json')) {
@@ -1447,7 +1497,11 @@ export async function fetchStudentMarks(token: string) {
         return data;
       }
     }
-  } catch (netErr) {}
+  } catch (netErr) {
+    // Fast fallback to client-side Firestore
+  } finally {
+    clearTimeout(timer);
+  }
 
   // Client Firestore & Local Storage Fallback
   if (!schoolId || !student) {

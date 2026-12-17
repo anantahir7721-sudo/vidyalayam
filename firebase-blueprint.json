@@ -220,6 +220,74 @@
         "read": { "type": "boolean" }
       },
       "required": ["title", "body", "targetType", "category", "createdAt"]
+    },
+    "PlatformPromotionSettings": {
+      "title": "PlatformPromotionSettings",
+      "description": "Global Admin-controlled promotion window toggle and academic year configuration",
+      "type": "object",
+      "properties": {
+        "isPromotionEnabled": { "type": "boolean" },
+        "currentAcademicYear": { "type": "string" },
+        "targetAcademicYear": { "type": "string" },
+        "noticeMessage": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["isPromotionEnabled", "currentAcademicYear", "targetAcademicYear", "updatedAt"]
+    },
+    "DropboxRecord": {
+      "title": "DropboxRecord",
+      "description": "Global student transfer and dropout dropbox record searchable across schools for import",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "standard": { "type": "string" },
+        "grNumber": { "type": "string" },
+        "dob": { "type": "string" },
+        "diseCode": { "type": "string" },
+        "studentStateCode": { "type": "string" },
+        "reason": { "type": "string", "enum": ["transfer", "dropout"] },
+        "reasonNote": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "sourceSchoolId": { "type": "string" },
+        "sourceSchoolName": { "type": "string" },
+        "sourceSchoolDise": { "type": "string" },
+        "status": { "type": "string", "enum": ["in_dropbox", "imported"] },
+        "importedBySchoolId": { "type": "string" },
+        "importedBySchoolName": { "type": "string" },
+        "importedAt": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["studentName", "standard", "reason", "sourceSchoolId", "status", "createdAt"]
+    },
+    "PromotionDraft": {
+      "title": "PromotionDraft",
+      "description": "Persistent teacher promotion decisions saved per student before final bulk submission",
+      "type": "object",
+      "properties": {
+        "schoolId": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "decisions": { "type": "object" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["schoolId", "academicYear", "decisions", "updatedAt"]
+    },
+    "AcademicArchiveStudent": {
+      "title": "AcademicArchiveStudent",
+      "description": "Historical academic year student snapshot preserved during promotion or transfer",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "schoolId": { "type": "string" },
+        "academicYear": { "type": "string" },
+        "studentName": { "type": "string" },
+        "standard": { "type": "string" },
+        "outcome": { "type": "string", "enum": ["promoted", "detained", "passed_out", "transfer", "dropout", "snapshot"] },
+        "archivedAt": { "type": "string" }
+      },
+      "required": ["studentId", "schoolId", "academicYear", "studentName", "standard", "outcome", "archivedAt"]
     }
   },
   "firestore": {
@@ -278,6 +346,22 @@
     "/schools/{schoolId}/admissions/{admissionId}": {
       "schema": { "$ref": "#/entities/AdmissionApplication" },
       "description": "Online admission applications submitted to the school"
+    },
+    "/platform_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformPromotionSettings" },
+      "description": "Global platform configuration including Admin Promotion Window ON/OFF state"
+    },
+    "/dropbox/{dropboxId}": {
+      "schema": { "$ref": "#/entities/DropboxRecord" },
+      "description": "Global Gujarat-wide Transfer and Dropout student Dropbox for cross-school import"
+    },
+    "/schools/{schoolId}/promotion_drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/PromotionDraft" },
+      "description": "Persistent teacher promotion draft decisions per academic year"
+    },
+    "/schools/{schoolId}/academic_archives/{yearId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/AcademicArchiveStudent" },
+      "description": "Archived student records preserved per academic year (e.g. 2026-27)"
     }
   }
 }

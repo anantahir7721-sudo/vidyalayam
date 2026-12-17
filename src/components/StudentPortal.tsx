@@ -298,8 +298,10 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ session, onLogout,
   }, [exams]);
 
   // Load Exams and Marks
-  const loadPortalData = async () => {
-    setLoading(true);
+  const loadPortalData = async (silent?: boolean | unknown) => {
+    const isSilent = silent === true;
+    if (!isSilent) setLoading(true);
+    const safetyTimer = setTimeout(() => setLoading(false), 6000);
     try {
       const [examData, marksData, time] = await Promise.all([
         fetchStudentExams(session.sessionToken).catch(() => ({ exams: [] })),
@@ -307,26 +309,39 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ session, onLogout,
         getServerTime().catch(() => Date.now()),
       ]);
 
-      setExams(examData.exams || []);
-      setMarks(marksData.marks || []);
+      if (Array.isArray(examData?.exams) && (examData.exams.length > 0 || !isSilent)) {
+        setExams(examData.exams);
+      }
+      if (Array.isArray(marksData?.marks) && (marksData.marks.length > 0 || !isSilent)) {
+        setMarks(marksData.marks);
+      }
       setServerTime(time);
       setIsTimeSynced(true);
     } catch (e) {
       console.error('Error loading student data:', e);
     } finally {
+      clearTimeout(safetyTimer);
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadPortalData();
+    loadPortalData(false);
+
+    const handleResumed = () => {
+      loadPortalData(true);
+    };
+    window.addEventListener('vidyalayam_app_resumed', handleResumed);
 
     // Uses monotonic hardware clock - immune to mobile phone date/time adjustments
     const interval = setInterval(() => {
       setServerTime(getAuthoritativeNow());
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => {
+      window.removeEventListener('vidyalayam_app_resumed', handleResumed);
+      clearInterval(interval);
+    };
   }, []);
 
   // Secure Start Exam Handler - Verifies with cloud server before starting

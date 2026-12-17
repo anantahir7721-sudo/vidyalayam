@@ -20,7 +20,7 @@ import {
   where,
   getDocs,
 } from 'firebase/firestore';
-import { auth, db } from '../firebase/config';
+import { auth, db, resetFirestoreNetwork } from '../firebase/config';
 import { School } from '../types';
 import { checkIsAdmin } from './adminService';
 import { apiUrl } from '../utils/apiConfig';
@@ -511,6 +511,12 @@ export async function changeSchoolPassword(params: {
  * Log out the currently signed-in user (School or Admin)
  */
 export async function logoutSchool(): Promise<void> {
+  try {
+    const uid = auth.currentUser?.uid;
+    if (uid && typeof localStorage !== 'undefined') {
+      localStorage.removeItem(`vidyalayam_auth_role_cache_${uid}`);
+    }
+  } catch {}
   await fbSignOut(auth);
 }
 
@@ -626,32 +632,89 @@ export interface AuthSubscriptionPayload {
  * 4. Never checks /schools/{uid} before /admins/{uid}
  * 5. Uses 'loading' status during check to eliminate premature Unauthorized flashes
  */
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out`)), ms);
+    promise
+      .then((val) => {
+        clearTimeout(timer);
+        resolve(val);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
+
+function readAuthRoleCache(uid: string): { status: AuthRoleStatus; isAdmin: boolean; school: School | null } | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(`vidyalayam_auth_role_cache_${uid}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && (parsed.status === 'admin' || (parsed.status === 'school' && parsed.school?.id))) {
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function writeAuthRoleCache(uid: string, payload: { status: AuthRoleStatus; isAdmin: boolean; school: School | null }) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(`vidyalayam_auth_role_cache_${uid}`, JSON.stringify(payload));
+  } catch {}
+}
+
 export function subscribeToAuth(callback: (payload: AuthSubscriptionPayload) => void) {
   return onAuthStateChanged(auth, async (user) => {
     if (user) {
-      // Immediately notify loading state so UI displays role resolution spinner
-      callback({ status: 'loading', user, isAdmin: false, school: null });
+      // 1. Instantly hydrate from last verified role cache so returning mobile users never stall on splash
+      const cached = readAuthRoleCache(user.uid);
+      if (cached) {
+        callback({ status: cached.status, user, isAdmin: cached.isAdmin, school: cached.school });
+      } else {
+        callback({ status: 'loading', user, isAdmin: false, school: null });
+      }
+
+      const resolveRoleFromServer = async (): Promise<AuthSubscriptionPayload> => {
+        const isAdmin = await withTimeout(checkIsAdmin(user.uid), 7000, 'checkIsAdmin');
+        if (isAdmin) {
+          return { status: 'admin', user, isAdmin: true, school: null };
+        }
+        const school = await withTimeout(getSchoolByUid(user.uid), 8000, 'getSchoolByUid');
+        if (school) {
+          return { status: 'school', user, isAdmin: false, school };
+        }
+        return { status: 'unauthorized', user, isAdmin: false, school: null };
+      };
 
       try {
-        // Step 1: Check if user has an Admin role in /admins/{uid} FIRST
-        const isAdmin = await checkIsAdmin(user.uid);
-        if (isAdmin) {
-          callback({ status: 'admin', user, isAdmin: true, school: null });
-          return; // Strictly stop: Do NOT check /schools/{uid} for Admin
+        let resolved: AuthSubscriptionPayload;
+        try {
+          resolved = await resolveRoleFromServer();
+        } catch (firstErr) {
+          // Transient mobile socket stall — cycle Firestore transport and retry once seamlessly
+          console.warn('[subscribeToAuth] First role lookup stalled, resetting Firestore network and retrying:', firstErr);
+          await resetFirestoreNetwork(true).catch(() => {});
+          resolved = await resolveRoleFromServer();
         }
 
-        // Step 2: If not admin, check for School document in /schools/{uid}
-        const school = await getSchoolByUid(user.uid);
-        if (school) {
-          callback({ status: 'school', user, isAdmin: false, school });
-          return;
+        if (resolved.status === 'admin' || resolved.status === 'school') {
+          writeAuthRoleCache(user.uid, {
+            status: resolved.status,
+            isAdmin: resolved.isAdmin,
+            school: resolved.school,
+          });
         }
-
-        // Step 3: Neither /admins/{uid} nor /schools/{uid} found
-        callback({ status: 'unauthorized', user, isAdmin: false, school: null });
+        callback(resolved);
       } catch (err) {
         console.error('Error checking user role on auth state change:', err);
-        callback({ status: 'unauthorized', user, isAdmin: false, school: null });
+        // If we already hydrated from a verified cache, keep the user seamlessly inside the app
+        if (!cached) {
+          callback({ status: 'unauthorized', user, isAdmin: false, school: null });
+        }
       }
     } else {
       callback({ status: 'unauthenticated', user: null, isAdmin: false, school: null });

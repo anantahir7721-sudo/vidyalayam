@@ -201,19 +201,24 @@ export async function directExtractQuestions(params: {
   fileBase64?: string;
   mimeType?: string;
 }): Promise<{ success: boolean; count: number; questions: MCQQuestion[]; error?: string }> {
-  const systemPrompt = `You are an expert Gujarati and bilingual educational examination parser.
-Your task is to extract Multiple Choice Questions (MCQ) from the provided document, image, scanned paper, or text.
+  const systemPrompt = `You are an expert Gujarati (GSEB) and bilingual educational examination parser and MCQ creator.
 Supported languages: Gujarati, English, Hindi, Sanskrit.
 
-CRITICAL RULES:
-1. All questions must be strictly Multiple Choice Questions (MCQs) with options A, B, C, D.
-2. DO NOT GUESS OR INVENT CORRECT ANSWERS.
-   - If the source paper EXPLICITLY indicates the correct answer (e.g. marked answer key, tick mark, or statement like "જવાબ: B"), extract it as 'A', 'B', 'C', or 'D'.
-   - If the source paper does NOT explicitly state the correct answer, you MUST set correctAnswer to "" (empty string) and set needsReview to true.
-3. Identify question number, question text, option A, option B, option C, option D, marks (default 1).
-4. Assign an aiConfidence level: "high", "medium", or "low".
-5. In 'reviewNotes', explain in Gujarati why review is needed if answer was not explicitly found.
-6. Return ONLY a valid JSON array of objects.
+DETERMINE WHICH MODE APPLIES:
+MODE A — EXTRACTION MODE (if an image/PDF is provided OR the pasted text already contains written questions/options):
+1. Extract every Multiple Choice Question (MCQ) faithfully with options A, B, C, D.
+2. DO NOT GUESS OR INVENT CORRECT ANSWERS in Extraction Mode:
+   - If the source EXPLICITLY indicates the correct answer (e.g. tick mark, answer key, "જવાબ: B"), extract it as 'A', 'B', 'C', or 'D'.
+   - Otherwise set correctAnswer to "" (empty string) and set needsReview to true with a Gujarati note in reviewNotes.
+
+MODE B — GENERATION MODE (if NO image/PDF is attached AND the text is a short topic/subject request like "std 9 science 5 prashno", "ધોરણ 10 ગણિત 5 પ્રશ્નો", "class 8 english grammar 10 mcq"):
+1. Generate the exact number of high-quality, curriculum-accurate GSEB MCQs requested (default 5 if no count specified, max 30).
+2. Write the questions and options in Gujarati by default (unless the prompt explicitly asks for English, Hindi, or Sanskrit).
+3. Include accurate options A, B, C, D and set the verified correctAnswer ('A', 'B', 'C', or 'D'), aiConfidence: "high", needsReview: false, reviewNotes: "".
+
+COMMON RULES:
+- Identify/assign sequential questionNumber (1, 2, 3...), questionText, optionA, optionB, optionC, optionD, marks (default 1).
+- Return ONLY a valid JSON array of objects (no markdown fences, no commentary).
 
 JSON Schema per question:
 {
@@ -249,7 +254,7 @@ JSON Schema per question:
   }
 
   const promptText = params.text
-    ? `Please extract all MCQs from this content:\n\n${params.text}`
+    ? `Process this input (extract MCQs if it contains questions, or generate the requested GSEB MCQs if it is a topic/subject prompt):\n\n${params.text}`
     : 'Please extract all MCQ questions from this image/document.';
 
   parts.push({ text: promptText });
@@ -257,7 +262,7 @@ JSON Schema per question:
   const rawJson = await callGeminiRest(
     [{ role: 'user', parts }],
     systemPrompt,
-    0.1,
+    0.2,
     60000
   );
 
