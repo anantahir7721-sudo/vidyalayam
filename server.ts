@@ -830,6 +830,27 @@ async function startServer() {
         console.warn('Release fetch warning:', relErr);
       }
 
+      // 3. Rate-limit-free fallback via github.com/releases/latest redirect if GitHub API was throttled
+      if (!releaseCommitSha && versionName === 'v1.0.61') {
+        try {
+          const redirRes = await fetch(`https://github.com/${repo}/releases/latest`, {
+            method: 'HEAD',
+            redirect: 'follow',
+            headers: { 'User-Agent': 'Vidyalayam-App-Server' },
+            signal: AbortSignal.timeout(5000),
+          });
+          const tagMatch = (redirRes.url || '').match(/\/releases\/tag\/(v?\d+\.\d+\.?\d*)/i);
+          if (tagMatch) {
+            const ver = tagMatch[1].startsWith('v') ? tagMatch[1] : `v${tagMatch[1]}`;
+            versionName = ver;
+            tagName = tagMatch[1];
+            releaseName = `Vidyalayam ${ver} (Latest)`;
+            releaseUrl = redirRes.url;
+            apkDownloadUrl = `https://github.com/${repo}/releases/download/${tagMatch[1]}/app-debug.apk`;
+          }
+        } catch {}
+      }
+
       const responsePayload = {
         success: true,
         repo,
@@ -984,6 +1005,7 @@ async function startServer() {
           repo: eventData.repo,
           sha: eventData.sha,
           shortSha: eventData.shortSha,
+          versionName: eventData.versionName || '',
           commitMessage: eventData.message,
           author: eventData.author,
           branch: eventData.branch,

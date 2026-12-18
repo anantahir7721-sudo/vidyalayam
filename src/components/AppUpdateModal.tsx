@@ -46,8 +46,14 @@ export const AppUpdateModal: React.FC<AppUpdateModalProps> = ({
         setTimeout(() => setDownloadingApk(false), 2500);
       }
     };
+    (window as any).onApkDownloadError = (errorMsg: string) => {
+      setDownloadingApk(false);
+      setDownloadProgress(0);
+      setDownloadStatusMsg(`⚠️ APK ડાઉનલોડ નિષ્ફળ ગયું (${errorMsg || 'નેટવર્ક ક્ષતિ'}). કૃપા કરીને ફરી પ્રયાસ કરો.`);
+    };
     return () => {
       delete (window as any).onApkDownloadProgress;
+      delete (window as any).onApkDownloadError;
     };
   }, []);
 

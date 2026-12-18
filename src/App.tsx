@@ -351,10 +351,22 @@ export default function App() {
     };
 
     // 1. Initial check smoothly 2 seconds after launch
-    const timer = setTimeout(() => checkUpdate(), 2000);
+    let lastAutoCheckAt = 0;
+    const runThrottledCheck = () => {
+      const now = Date.now();
+      if (now - lastAutoCheckAt < 120000) return;
+      lastAutoCheckAt = now;
+      checkUpdate();
+    };
+    const timer = setTimeout(() => {
+      lastAutoCheckAt = Date.now();
+      checkUpdate();
+    }, 2000);
 
     // 2. Allow explicit manual checks (from Navbar, Settings, or Profile)
     window.addEventListener('check-app-update', checkUpdate as EventListener);
+    window.addEventListener('vidyalayam_app_resumed', runThrottledCheck);
+    const periodicTimer = setInterval(runThrottledCheck, 15 * 60 * 1000);
 
     // 3. Real-Time GitHub Push Notification Subscriber (SSE + Firestore)
     const unsubPushes = subscribeToGitHubPushNotifications((info) => {
@@ -369,7 +381,9 @@ export default function App() {
     return () => {
       isMounted = false;
       clearTimeout(timer);
+      clearInterval(periodicTimer);
       window.removeEventListener('check-app-update', checkUpdate as EventListener);
+      window.removeEventListener('vidyalayam_app_resumed', runThrottledCheck);
       unsubPushes();
     };
   }, []);

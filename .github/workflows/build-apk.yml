@@ -132,7 +132,9 @@ jobs:
       continue-on-error: true
       uses: softprops/action-gh-release@v2
       with:
+        token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
         tag_name: latest
+        target_commitish: main
         name: "Vidyalayam v1.0.${{ github.run_number }} (Latest)"
         body: |
           ### 🚀 Vidyalayam Latest Android Release
@@ -146,5 +148,5 @@ jobs:
         files: |
           android/app/build/outputs/apk/debug/*.apk
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
 

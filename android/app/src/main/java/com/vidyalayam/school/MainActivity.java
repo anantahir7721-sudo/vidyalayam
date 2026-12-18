@@ -984,6 +984,8 @@ public class MainActivity extends BridgeActivity {
 
                                 java.net.URL url = new java.net.URL(targetUrlStr);
                                 java.net.HttpURLConnection conn = (java.net.HttpURLConnection) url.openConnection();
+                                conn.setConnectTimeout(15000);
+                                conn.setReadTimeout(60000);
                                 conn.setInstanceFollowRedirects(true);
                                 conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) VidyalayamApp");
                                 conn.connect();
@@ -998,11 +1000,17 @@ public class MainActivity extends BridgeActivity {
                                     conn.disconnect();
                                     url = new java.net.URL(newUrl);
                                     conn = (java.net.HttpURLConnection) url.openConnection();
+                                    conn.setConnectTimeout(15000);
+                                    conn.setReadTimeout(60000);
                                     conn.setInstanceFollowRedirects(true);
                                     conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) VidyalayamApp");
                                     conn.connect();
                                     status = conn.getResponseCode();
                                     redirectCount++;
+                                }
+
+                                if (status >= 400) {
+                                    throw new java.io.IOException("HTTP " + status);
                                 }
 
                                 File extFiles = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
@@ -1071,9 +1079,20 @@ public class MainActivity extends BridgeActivity {
                                 });
                             } catch (final Exception e) {
                                 e.printStackTrace();
+                                final String safeMsg = (e.getMessage() != null ? e.getMessage() : "Download failed")
+                                    .replace("\\", "\\\\")
+                                    .replace("'", "\\'")
+                                    .replace("\n", " ")
+                                    .replace("\r", " ");
                                 runOnUiThread(new Runnable() {
                                     @Override
                                     public void run() {
+                                        if (bridge != null && bridge.getWebView() != null) {
+                                            bridge.getWebView().evaluateJavascript(
+                                                "window.onApkDownloadError && window.onApkDownloadError('" + safeMsg + "');",
+                                                null
+                                            );
+                                        }
                                         Toast.makeText(MainActivity.this, "APK ડાઉનલોડમાં ક્ષતિ: " + e.getMessage(), Toast.LENGTH_LONG).show();
                                     }
                                 });

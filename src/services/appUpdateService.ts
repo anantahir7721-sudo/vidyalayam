@@ -3,11 +3,21 @@
  * Automatically verifies whether a new commit or release has been pushed to GitHub.
  */
 
-import { apiUrl } from '../utils/apiConfig';
+import { apiUrl, apiFetch } from '../utils/apiConfig';
 import { db } from '../firebase/config';
 import { resilientOnSnapshot, OperationType } from '../firebase/resilientSnapshot';
 import { collection, query, where, limit, onSnapshot } from 'firebase/firestore';
 import { sendNotification } from '../utils/notificationUtils';
+
+async function fetchWithTimeout(input: string, init: RequestInit = {}, timeoutMs = 7000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export interface GitHubUpdateInfo {
   updateAvailable: boolean;
@@ -177,11 +187,14 @@ export async function checkForGitHubUpdate(force = false): Promise<GitHubUpdateI
     let releaseVersionName = '';
     try {
       const fetchReleaseEndpoint = async (url: string) => {
-        const res = await fetch(url, {
-          cache: 'no-store',
-          headers: { Accept: 'application/vnd.github.v3+json' },
-          signal: AbortSignal.timeout(6000),
-        });
+        const res = await fetchWithTimeout(
+          url,
+          {
+            cache: 'no-store',
+            headers: { Accept: 'application/vnd.github.v3+json' },
+          },
+          6000
+        );
         return res.ok ? res.json() : null;
       };
 
@@ -193,7 +206,7 @@ export async function checkForGitHubUpdate(force = false): Promise<GitHubUpdateI
         if (relData.html_url) releaseUrl = relData.html_url;
 
         // Parse version name from release name (e.g. "Vidyalayam v1.0.115 (Latest)" -> "v1.0.115")
-        const vm = (relData.name || '').match(/v?(\d+\.\d+\.?\d*)/i);
+        const vm = (relData.name || relData.tag_name || '').match(/v?(\d+\.\d+\.?\d*)/i);
         if (vm) {
           releaseVersionName = vm[0].startsWith('v') ? vm[0] : 'v' + vm[0];
         }
@@ -234,16 +247,14 @@ export async function checkForGitHubUpdate(force = false): Promise<GitHubUpdateI
       // Fallback to server route or direct commits
     }
 
-    // 2. Server endpoint fallback
+    // 2. Server endpoint fallback (uses apiFetch so Native APK fails over cleanly between Production and Dev backends)
     if (!commitData || !releaseVersionName) {
       try {
         const forceParam = force ? '&force=1' : '';
-        const serverRes = await fetch(
-          apiUrl(`/api/app-update-check?repo=${encodeURIComponent(repo)}${forceParam}`),
-          {
-            cache: 'no-store',
-            signal: AbortSignal.timeout(5000),
-          }
+        const serverRes = await apiFetch(
+          `/api/app-update-check?repo=${encodeURIComponent(repo)}${forceParam}`,
+          { cache: 'no-store' },
+          7000
         );
         if (serverRes.ok) {
           const json = await serverRes.json();
@@ -253,10 +264,18 @@ export async function checkForGitHubUpdate(force = false): Promise<GitHubUpdateI
           if (json.releaseCommitSha) {
             releaseCommitSha = json.releaseCommitSha;
           }
+          if (json.apkDownloadUrl) apkDownloadUrl = json.apkDownloadUrl;
+          if (json.releaseUrl) releaseUrl = json.releaseUrl;
           if (json.latestCommit) {
             commitData = json.latestCommit;
-            if (json.apkDownloadUrl) apkDownloadUrl = json.apkDownloadUrl;
-            if (json.releaseUrl) releaseUrl = json.releaseUrl;
+          } else if (releaseVersionName) {
+            commitData = {
+              sha: releaseCommitSha || `rel_${releaseVersionName}`,
+              message: json.releaseName || `Vidyalayam ${releaseVersionName}`,
+              date: new Date().toISOString(),
+              author: 'Vidyalayam Developer',
+              htmlUrl: releaseUrl,
+            };
           }
         }
       } catch (e) {
@@ -266,12 +285,15 @@ export async function checkForGitHubUpdate(force = false): Promise<GitHubUpdateI
 
     // 3. Direct GitHub commits API fallback
     if (!commitData) {
-      const ghRes = await fetch(`https://api.github.com/repos/${repo}/commits?per_page=1`, {
-        headers: {
-          Accept: 'application/vnd.github.v3+json',
+      const ghRes = await fetchWithTimeout(
+        `https://api.github.com/repos/${repo}/commits?per_page=1`,
+        {
+          headers: {
+            Accept: 'application/vnd.github.v3+json',
+          },
         },
-        signal: AbortSignal.timeout(5000),
-      });
+        6000
+      );
 
       if (ghRes.ok) {
         const commits = await ghRes.json();
@@ -651,6 +673,7 @@ export function subscribeToGitHubPushNotifications(
                   handleIncomingPush({
                     sha: d.metadata.sha,
                     shortSha: d.metadata.shortSha,
+                    versionName: d.metadata.versionName,
                     message: d.metadata.commitMessage,
                     author: d.metadata.author,
                     repo: d.metadata.repo,
