@@ -2354,16 +2354,10 @@ export const Class9ResultManager: React.FC<Class9ResultManagerProps> = ({
             >
               <ArrowLeft className="w-4 h-4 text-[#C45A2D] dark:text-[#f59c73]" />
             </button>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[#C45A2D] text-white shadow-xs">
-                  <GraduationCap className="w-3 h-3" />
-                  <span>પરિણામ કેન્દ્ર</span>
-                </span>
-                <h1 className="text-sm sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
-                  ધોરણ ૯ થી ૧૨ પરિણામ સિસ્ટમ
-                </h1>
-              </div>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight truncate">
+                ધોરણ 9 થી 12 પરિણામ
+              </h1>
             </div>
           </div>
 

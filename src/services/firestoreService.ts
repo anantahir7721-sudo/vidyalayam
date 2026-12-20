@@ -43,6 +43,11 @@ export async function getStudents(schoolId: string): Promise<Student[]> {
   }));
 
   list.sort((a, b) => (a.studentName || '').localeCompare(b.studentName || ''));
+  try {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(`vidyalayam_school_students_${schoolId}`, JSON.stringify(list));
+    }
+  } catch {}
   return list;
 }
 
@@ -66,6 +71,11 @@ export function subscribeToStudents(
             ...(docSnap.data() as Omit<Student, 'id'>),
           }));
           list.sort((a, b) => (a.studentName || '').localeCompare(b.studentName || ''));
+          try {
+            if (typeof window !== 'undefined') {
+              localStorage.setItem(`vidyalayam_school_students_${schoolId}`, JSON.stringify(list));
+            }
+          } catch {}
           callback(list);
         },
         onError
@@ -611,6 +621,25 @@ export async function deleteAllStudents(schoolId: string): Promise<number> {
  * Fetch all marks records belonging to the school
  * Storage path: /schools/{schoolId}/marks
  */
+function sortMarksByRecency(list: MarkRecord[]): MarkRecord[] {
+  const stamped = list.map((item) => {
+    const raw = item.updatedAt || item.createdAt || '';
+    const ts = raw ? Date.parse(raw) : 0;
+    return { item, ts: Number.isNaN(ts) ? 0 : ts };
+  });
+  stamped.sort((a, b) => b.ts - a.ts);
+  return stamped.map((entry) => entry.item);
+}
+
+function writeSchoolCache(key: string, data: unknown): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
+
 export async function getMarks(schoolId: string): Promise<MarkRecord[]> {
   const marksCol = collection(db, 'schools', schoolId, 'marks');
   const snapshot = await getDocs(marksCol);
@@ -620,13 +649,9 @@ export async function getMarks(schoolId: string): Promise<MarkRecord[]> {
     ...(docSnap.data() as Omit<MarkRecord, 'id'>),
   }));
 
-  list.sort((a, b) => {
-    const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
-    const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
-    return timeB - timeA;
-  });
-
-  return list;
+  const sorted = sortMarksByRecency(list);
+  writeSchoolCache(`vidyalayam_school_marks_${schoolId}`, sorted);
+  return sorted;
 }
 
 /**
@@ -685,23 +710,9 @@ export function subscribeToMarks(
   schoolId: string,
   callback: (marks: MarkRecord[]) => void
 ): () => void {
-  // 1. Immediately provide cached marks from localStorage for instant 0ms rendering
-  if (typeof window !== 'undefined') {
-    try {
-      const cached = localStorage.getItem(`vidyalayam_school_marks_${schoolId}`) ||
-                     localStorage.getItem('vidyalayam_school_marks_last');
-      if (cached) {
-        const parsed: MarkRecord[] = JSON.parse(cached);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          callback(parsed);
-        }
-      }
-    } catch (e) {}
-
-    // Flush any pending marks if online
-    if (navigator.onLine) {
-      flushPendingMarksQueue(schoolId).catch(() => {});
-    }
+  // Flush any pending offline marks when online
+  if (typeof window !== 'undefined' && navigator.onLine) {
+    flushPendingMarksQueue(schoolId).catch(() => {});
   }
 
   const marksCol = collection(db, 'schools', schoolId, 'marks');
@@ -716,21 +727,9 @@ export function subscribeToMarks(
             ...(docSnap.data() as Omit<MarkRecord, 'id'>),
           }));
 
-          list.sort((a, b) => {
-            const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
-            const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
-            return timeB - timeA;
-          });
-
-          // Update local storage offline cache
-          if (typeof window !== 'undefined') {
-            try {
-              localStorage.setItem(`vidyalayam_school_marks_${schoolId}`, JSON.stringify(list));
-              localStorage.setItem('vidyalayam_school_marks_last', JSON.stringify(list));
-            } catch (e) {}
-          }
-
-          callback(list);
+          const sorted = sortMarksByRecency(list);
+          writeSchoolCache(`vidyalayam_school_marks_${schoolId}`, sorted);
+          callback(sorted);
         },
         onError
       ),

@@ -235,43 +235,32 @@ export const SubjectManager: React.FC<SubjectManagerProps> = ({ school, onBack }
 
   return (
     <div className="space-y-6">
-      {/* Top Banner - iOS Style Glass Card */}
-      <div className="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden border border-[#E2E8F0] dark:border-white/10">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-          <div className="flex items-start gap-4">
-            {onBack && (
-              <button
-                type="button"
-                onClick={onBack}
-                className="p-2.5 rounded-2xl bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 text-slate-800 dark:text-white transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 mt-1 border border-[#E2E8F0] dark:border-transparent"
-                title="પાછળના મેનુ પર જાઓ (Go Back)"
-              >
-                <ArrowLeft className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-              </button>
-            )}
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-xs font-semibold mb-3">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>વિષય અને વિભાગ સંચાલન (Subject & Section Management)</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-                ધોરણ વાર વિષય વ્યવસ્થાપન
-              </h2>
-              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl leading-relaxed">
-                દરેક ધોરણ માટે અલગ વિષયો અને તેમના વિભાગો (Sections) તથા મહત્તમ ગુણ નિયત કરો. એક ધોરણમાં ઉમેરેલ વિષય બીજા ધોરણમાં દેખાશે નહીં.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleOpenAdd}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl btn-terracotta font-semibold text-sm shadow-lg shadow-[#C45A2D]/25 active:scale-[0.98] transition-all min-h-[48px] shrink-0"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>નવો વિષય ઉમેરો (Add Subject)</span>
-          </button>
+      {/* Top Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              className="p-2 rounded-xl bg-white dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/20 text-slate-800 dark:text-white transition-all cursor-pointer active:scale-95 shrink-0 border border-[#E2E8F0] dark:border-white/10"
+              title="પાછળ જાઓ"
+            >
+              <ArrowLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+            </button>
+          )}
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">
+            વિષય વ્યવસ્થાપન
+          </h2>
         </div>
+
+        <button
+          type="button"
+          onClick={handleOpenAdd}
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl btn-terracotta font-bold text-xs sm:text-sm shadow-sm active:scale-[0.98] transition-all shrink-0 cursor-pointer"
+        >
+          <Plus className="w-4 h-4 stroke-[2.5]" />
+          <span>નવો વિષય</span>
+        </button>
       </div>
 
       {/* iOS Segmented Control for Standards */}

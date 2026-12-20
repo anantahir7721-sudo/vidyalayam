@@ -120,7 +120,7 @@ export function resilientOnSnapshot(
 
         if (isRecoverableWatchError(err) && retryCount < maxRetries) {
           retryCount += 1;
-          const delayMs = Math.min(5000, 400 * retryCount);
+          const delayMs = Math.min(3500, 250 * retryCount);
           console.warn(
             `[Firestore] ${options.label} transient stream notice (${err?.message || err?.code || 'unknown'}). Re-attaching in ${delayMs}ms (attempt ${retryCount}/${maxRetries}).`
           );

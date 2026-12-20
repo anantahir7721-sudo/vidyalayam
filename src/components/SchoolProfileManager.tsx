@@ -150,48 +150,39 @@ export const SchoolProfileManager: React.FC<SchoolProfileManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Bar with Back Button */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-card text-xs font-bold text-stone-900 dark:text-[#e4ded6] hover:text-[#9d512d] dark:hover:text-white transition-colors cursor-pointer active:scale-95"
-          title="પાછળના મેનુ પર જાઓ (Go Back)"
-        >
-          <ArrowLeft className="w-4 h-4 text-[#9d512d] dark:text-[#f59c73]" />
-          <span>પાછળ જાઓ (Go Back)</span>
-        </button>
-
-        <div className="flex items-center gap-2 text-xs text-stone-600 dark:text-[#a99f91]">
-          <Building2 className="w-4 h-4 text-[#9d512d] dark:text-[#f59c73]" />
-          <span>શાળા પ્રોફાઇલ સંચાલન • Vidyalayam</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBack}
+            className="p-2 rounded-xl glass-card text-stone-700 dark:text-[#e4ded6] hover:text-[#9d512d] dark:hover:text-white transition-colors cursor-pointer active:scale-95"
+            title="પાછળ જાઓ"
+          >
+            <ArrowLeft className="w-4 h-4 text-[#9d512d] dark:text-[#f59c73]" />
+          </button>
+          <h1 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-[#e4ded6] leading-tight">
+            શાળા પ્રોફાઇલ
+          </h1>
         </div>
       </div>
 
       {/* Main Glass Panel */}
-      <div className="glass-panel rounded-3xl border border-stone-200 dark:border-white/10 p-6 sm:p-8 shadow-xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-stone-200 dark:border-white/10">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#9d512d]/15 text-[#7a3b1a] border border-[#9d512d]/30 dark:bg-[#9d512d]/25 dark:text-[#f59c73] dark:border-[#9d512d]/40 mb-2">
-              <Building2 className="w-3.5 h-3.5" />
-              <span>સત્તાવાર શાળા માહિતી (Official School Profile)</span>
-            </div>
-            <h2 className="text-2xl font-black text-stone-900 dark:text-[#e4ded6] tracking-tight">
+      <div className="glass-panel rounded-2xl border border-stone-200 dark:border-white/10 p-5 sm:p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-stone-200 dark:border-white/10">
+          <div className="min-w-0">
+            <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-[#e4ded6] truncate">
               {formData.schoolName || school.schoolName}
             </h2>
-            <p className="text-xs text-stone-600 dark:text-[#a99f91] mt-1">
-              શાળાની સામાન્ય અને સંપર્ક વિગતો અહીંથી અપડેટ કરો.
+            <p className="text-xs text-stone-500 dark:text-[#a99f91] mt-0.5">
+              શાળાની મૂળભૂત અને સંપર્ક વિગતો અહીંથી અપડેટ કરો
             </p>
           </div>
 
           {/* DISE Code Read-Only Badge */}
-          <div className="glass-card border border-stone-200 dark:border-white/10 px-4 py-3 rounded-2xl flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
-              <Lock className="w-4 h-4" />
-            </div>
+          <div className="bg-stone-50 dark:bg-white/5 border border-stone-200 dark:border-white/10 px-3.5 py-2 rounded-xl flex items-center gap-2.5 shrink-0">
+            <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <div>
-              <div className="text-[10px] uppercase font-bold text-stone-500 dark:text-[#a99f91] flex items-center gap-1">
-                <span>DISE કોડ (Read-Only)</span>
-              </div>
-              <div className="text-sm font-mono font-black text-stone-900 dark:text-[#e4ded6] tracking-wider">
+              <div className="text-[10px] font-semibold text-stone-500 dark:text-[#a99f91]">DISE કોડ</div>
+              <div className="text-sm font-mono font-bold text-stone-900 dark:text-[#e4ded6] tracking-wider">
                 {school.diseCode}
               </div>
             </div>

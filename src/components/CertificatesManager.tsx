@@ -280,40 +280,34 @@ export const CertificatesManager: React.FC<CertificatesManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/90 dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 border border-[#E2E8F0] dark:border-white/10 text-xs font-bold text-slate-800 dark:text-[#e4ded6] transition-colors cursor-pointer active:scale-95 shadow-xs"
-          title="પાછળના મેનુ પર જાઓ (Go Back)"
-        >
-          <ArrowLeft className="w-4 h-4 text-[#C45A2D] dark:text-[#f59c73]" />
-          <span>પાછળ જાઓ (Go Back)</span>
-        </button>
-
-        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#a99f91]">
-          <FileText className="w-4 h-4 text-[#C45A2D] dark:text-[#f59c73]" />
-          <span>બોનાફાઈડ અને પ્રમાણપત્રો સંચાલન</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBack}
+            className="p-2 rounded-xl bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 border border-[#E2E8F0] dark:border-white/10 text-slate-700 dark:text-[#e4ded6] transition-colors cursor-pointer active:scale-95"
+            title="પાછળ જાઓ"
+          >
+            <ArrowLeft className="w-4 h-4 text-[#C45A2D] dark:text-[#f59c73]" />
+          </button>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">
+            પ્રમાણપત્રો
+          </h1>
         </div>
       </div>
 
       {/* Main Grid: Controls & Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Controls Column */}
-        <div className="glass-panel rounded-3xl border border-[#E2E8F0] dark:border-white/10 p-6 shadow-xl space-y-5">
-          <div>
-            <h3 className="text-base font-bold text-slate-900 dark:text-[#e4ded6] flex items-center gap-2">
-              <Award className="w-4 h-4 text-[#C45A2D] dark:text-[#f59c73]" />
-              <span>પ્રમાણપત્ર વિગતો</span>
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-[#a99f91] mt-1">
-              પ્રમાણપત્ર પ્રકાર અને વિદ્યાર્થી પસંદ કરો.
-            </p>
-          </div>
+        <div className="glass-panel rounded-2xl border border-[#E2E8F0] dark:border-white/10 p-5 shadow-sm space-y-4">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-[#e4ded6] flex items-center gap-2">
+            <Award className="w-4 h-4 text-[#C45A2D] dark:text-[#f59c73]" />
+            <span>પ્રમાણપત્ર વિગતો</span>
+          </h3>
 
           {/* Type Switcher */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-[#a99f91] mb-2">
-              પ્રમાણપત્ર પ્રકાર:
+            <label className="block text-xs font-semibold text-slate-600 dark:text-[#a99f91] mb-1.5">
+              પ્રકાર
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -322,10 +316,10 @@ export const CertificatesManager: React.FC<CertificatesManagerProps> = ({
                 className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   certType === 'bonafide'
                     ? 'bg-[#C45A2D] text-white shadow-xs dark:bg-[#9d512d]'
-                    : 'bg-white/80 dark:bg-white/5 border border-[#E2E8F0] dark:border-white/10 text-slate-700 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white'
+                    : 'bg-white dark:bg-white/5 border border-[#E2E8F0] dark:border-white/10 text-slate-700 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                બોનાફાઈડ (Bonafide)
+                બોનાફાઈડ
               </button>
               <button
                 type="button"
@@ -333,18 +327,18 @@ export const CertificatesManager: React.FC<CertificatesManagerProps> = ({
                 className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   certType === 'character'
                     ? 'bg-[#C45A2D] text-white shadow-xs dark:bg-[#9d512d]'
-                    : 'bg-white/80 dark:bg-white/5 border border-[#E2E8F0] dark:border-white/10 text-slate-700 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white'
+                    : 'bg-white dark:bg-white/5 border border-[#E2E8F0] dark:border-white/10 text-slate-700 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                ચારિત્ર્ય (Character)
+                ચારિત્ર્ય
               </button>
             </div>
           </div>
 
           {/* Student Selector */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-[#a99f91] mb-1.5">
-              વિદ્યાર્થી પસંદ કરો (Select Student) *
+            <label className="block text-xs font-semibold text-slate-600 dark:text-[#a99f91] mb-1.5">
+              વિદ્યાર્થી *
             </label>
             <select
               value={selectedStudentId}

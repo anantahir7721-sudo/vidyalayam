@@ -274,57 +274,54 @@ export const BirthdayTab: React.FC<BirthdayTabProps> = ({ school, students, staf
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-pink-500 via-rose-500 to-amber-500 text-white p-6 sm:p-8 shadow-xl">
-        <div className="absolute right-0 top-0 bottom-0 opacity-15 pointer-events-none flex items-center pr-6">
-          <PartyPopper className="w-64 h-64" />
-        </div>
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>વિદ્યાલયમ બર્થડે સેલિબ્રેશન હબ</span>
+      <div className="rounded-2xl bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 text-white p-5 shadow-md">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+              <PartyPopper className="w-5 h-5" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
-              🎂 જન્મદિવસ શુભકામના & કાર્ડ કેન્દ્ર
-            </h1>
-            <p className="text-white/90 text-xs sm:text-sm max-w-xl leading-relaxed">
-              વિદ્યાર્થીઓ અને સ્ટાફના જન્મદિવસ પર સુંદર શુભેચ્છા કાર્ડ ઓટો-જનરેટ કરો, કસ્ટમ ફોટો અપલોડ કરો, એક ક્લિકમાં PDF ડાઉનલોડ કરો અને WhatsApp ગ્રૂપમાં શેર કરો.
-            </p>
+            <div>
+              <h1 className="text-lg sm:text-xl font-bold leading-tight">
+                જન્મદિવસ શુભકામના & કાર્ડ
+              </h1>
+              <p className="text-white/90 text-xs mt-0.5">
+                આજે {todayBirthdays.length} જન્મદિવસ
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             {todayBirthdays.length > 0 && (
               <>
                 <button
                   type="button"
                   onClick={handleDownloadAllCardsInOnePdf}
                   disabled={isGeneratingAllPdf}
-                  className="px-4 py-2.5 rounded-2xl bg-white text-rose-600 hover:bg-rose-50 text-xs font-bold shadow-lg flex items-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
-                  title="બધા વિદ્યાર્થીઓના કાર્ડ એક જ સળંગ PDF માં ડાઉનલોડ કરો"
+                  className="px-3 py-2 rounded-xl bg-white text-rose-600 hover:bg-rose-50 text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                  title="બધા કાર્ડ એક PDF માં ડાઉનલોડ કરો"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>{isGeneratingAllPdf ? 'PDF બની રહ્યું છે...' : 'બધા કાર્ડ એક જ PDF માં'}</span>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{isGeneratingAllPdf ? 'બની રહ્યું છે...' : 'બધા PDF'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handlePrintAllCards}
                   disabled={isPrintingAll || isGeneratingAllPdf}
-                  className="px-4 py-2.5 rounded-2xl bg-white/95 text-purple-700 hover:bg-white text-xs font-bold shadow-lg flex items-center gap-2 transition-all cursor-pointer active:scale-95 disabled:opacity-50"
-                  title="બધા કાર્ડ સીધા પ્રિન્ટ કરો"
+                  className="px-3 py-2 rounded-xl bg-white/95 text-purple-700 hover:bg-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                  title="બધા કાર્ડ પ્રિન્ટ કરો"
                 >
-                  <Printer className="w-4 h-4 text-purple-600" />
-                  <span>{isPrintingAll ? 'પ્રિન્ટ તૈયાર થાય છે...' : 'બધા કાર્ડ પ્રિન્ટ કરો'}</span>
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>{isPrintingAll ? 'તૈયાર થાય છે...' : 'પ્રિન્ટ'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handleShareAllWhatsApp}
-                  className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg flex items-center gap-2 transition-all cursor-pointer active:scale-95"
+                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
                 >
-                  <Share2 className="w-4 h-4" />
-                  <span>બધા માટે WhatsApp લિસ્ટ</span>
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
                 </button>
               </>
             )}
@@ -332,10 +329,10 @@ export const BirthdayTab: React.FC<BirthdayTabProps> = ({ school, students, staf
             <button
               type="button"
               onClick={() => setShowAssemblyModal(true)}
-              className="px-3.5 py-2.5 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer"
-              title="પ્રાર્થના સભામાં વાંચવા માટેનું લિસ્ટ"
+              className="px-3 py-2 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="પ્રાર્થના સભા સ્લિપ"
             >
-              <Printer className="w-4 h-4" />
+              <Printer className="w-3.5 h-3.5" />
               <span>પ્રાર્થના સભા સ્લિપ</span>
             </button>
           </div>

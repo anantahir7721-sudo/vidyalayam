@@ -341,64 +341,50 @@ ${cleanNotice.trim()}
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-md dark:shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-          <div className="flex items-start sm:items-center gap-3">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
             {onBack && (
               <button
                 type="button"
                 onClick={onBack}
-                className="p-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-white transition-all cursor-pointer shadow-xs active:scale-95 shrink-0"
-                title="પાછળના મેનુ પર જાઓ (Go Back)"
+                className="p-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-white border border-slate-200 dark:border-white/10 transition-all cursor-pointer active:scale-95 shrink-0"
+                title="પાછળ જાઓ"
               >
-                <ArrowLeft className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <ArrowLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               </button>
             )}
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-lg shadow-emerald-900/30 shrink-0">
-              <MessageSquare className="w-6 h-6" />
-            </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-wide">
-                  વાલી સંચાર અને મેસેજિંગ કેન્દ્ર
-                </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30">
-                  WhatsApp & SMS
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-                પરીક્ષાના પરિણામ અને સામાન્ય સૂચનાઓ એક જ ક્લિકથી દરેક વાલીના મોબાઇલ પર પર્સનલી પહોંચાડો
-              </p>
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight flex items-center gap-2">
+                <span>વાલી મેસેજિંગ</span>
+                <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">WhatsApp · SMS</span>
+              </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setExamResultModalOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-950/20 transition-all cursor-pointer"
-            >
-              <Award className="w-4 h-4" />
-              <span>પરીક્ષા પરિણામ મોકલો 🚀</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setExamResultModalOpen(true)}
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+          >
+            <Award className="w-3.5 h-3.5" />
+            <span>પરિણામ મોકલો</span>
+          </button>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 overflow-x-auto pb-1 scrollbar-none">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto scrollbar-none w-fit max-w-full">
           <button
             type="button"
             onClick={() => setActiveTab('notice')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'notice'
-                ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-300 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <MessageSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>વાલી સૂચના / કસ્ટમ મેસેજ (Notice)</span>
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span>સૂચના</span>
           </button>
 
           <button
@@ -407,27 +393,27 @@ ${cleanNotice.trim()}
               setActiveTab('results');
               setExamResultModalOpen(true);
             }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'results'
-                ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-300 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Award className="w-4 h-4 text-amber-500 dark:text-amber-400" />
-            <span>પરીક્ષા પરિણામ મેસેજિંગ (Exam Results)</span>
+            <Award className="w-3.5 h-3.5" />
+            <span>પરિણામ</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('history')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === 'history'
-                ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs border border-slate-300 dark:border-slate-700'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <History className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
-            <span>મેસેજિંગ ઇતિહાસ (History)</span>
+            <History className="w-3.5 h-3.5" />
+            <span>ઇતિહાસ</span>
           </button>
         </div>
       </div>

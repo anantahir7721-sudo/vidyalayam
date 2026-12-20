@@ -57,7 +57,7 @@ import {
   getMarks,
   flushPendingMarksQueue,
 } from './services/firestoreService';
-import { subscribeToStaff } from './services/staffService';
+import { subscribeToStaff, getStaff } from './services/staffService';
 import {
   getStoredStudentSession,
   saveStudentSession,
@@ -187,11 +187,11 @@ export default function App() {
     };
   }, []);
 
-  // Minimum splash display duration for smooth meditative animation
+  // Brief splash display so the app opens fast and responsive
   useEffect(() => {
     const timer = setTimeout(() => {
       setMinSplashElapsed(true);
-    }, 1800);
+    }, 350);
     return () => clearTimeout(timer);
   }, []);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
@@ -213,25 +213,9 @@ export default function App() {
     }
   }, [studentSession]);
 
-  // Active School Data (hydrated instantaneously from local cache to avoid cold-start spinners)
-  const [students, setStudents] = useState<Student[]>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const cached = localStorage.getItem('vidyalayam_school_students_last');
-        if (cached) return JSON.parse(cached);
-      }
-    } catch {}
-    return [];
-  });
-  const [marks, setMarks] = useState<MarkRecord[]>(() => {
-    try {
-      if (typeof window !== 'undefined') {
-        const cached = localStorage.getItem('vidyalayam_school_marks_last');
-        if (cached) return JSON.parse(cached);
-      }
-    } catch {}
-    return [];
-  });
+  // Active School Data (hydrated instantaneously per school inside effect below)
+  const [students, setStudents] = useState<Student[]>([]);
+  const [marks, setMarks] = useState<MarkRecord[]>([]);
   const [staffList, setStaffList] = useState<Staff[]>([]);
   const [dataLoading, setDataLoading] = useState(false);
   const [resultsViewMode, setResultsViewMode] = useState<'class9' | 'general'>('class9');
@@ -568,24 +552,32 @@ export default function App() {
     let isMounted = true;
     let studentsLoaded = false;
     let marksLoaded = false;
+    let staffLoaded = false;
 
-    // Immediately hydrate school-specific cached students/marks so UI never stares at an empty loader
+    // Immediately hydrate school-specific cached students/marks/staff for instant 0ms rendering
     let hasCachedData = false;
     try {
       const cachedStudentsRaw = localStorage.getItem(`vidyalayam_school_students_${school.id}`);
       if (cachedStudentsRaw) {
         const parsed = JSON.parse(cachedStudentsRaw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           setStudents(parsed);
-          hasCachedData = true;
+          if (parsed.length > 0) hasCachedData = true;
         }
       }
       const cachedMarksRaw = localStorage.getItem(`vidyalayam_school_marks_${school.id}`);
       if (cachedMarksRaw) {
         const parsed = JSON.parse(cachedMarksRaw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           setMarks(parsed);
-          hasCachedData = true;
+          if (parsed.length > 0) hasCachedData = true;
+        }
+      }
+      const cachedStaffRaw = localStorage.getItem(`vidyalayam_school_staff_${school.id}`);
+      if (cachedStaffRaw) {
+        const parsed = JSON.parse(cachedStaffRaw);
+        if (Array.isArray(parsed)) {
+          setStaffList(parsed);
         }
       }
     } catch {}
@@ -593,20 +585,14 @@ export default function App() {
     setDataLoading(!hasCachedData);
 
     const markLoadedIfReady = () => {
-      if (isMounted && (studentsLoaded || marksLoaded)) {
-        if (studentsLoaded && marksLoaded) {
-          setDataLoading(false);
-        }
+      if (isMounted && studentsLoaded && marksLoaded) {
+        setDataLoading(false);
       }
     };
 
     const unsubStudents = subscribeToStudents(school.id, (fetchedStudents) => {
       if (!isMounted) return;
       setStudents(fetchedStudents);
-      try {
-        localStorage.setItem(`vidyalayam_school_students_${school.id}`, JSON.stringify(fetchedStudents));
-        localStorage.setItem('vidyalayam_school_students_last', JSON.stringify(fetchedStudents));
-      } catch {}
       studentsLoaded = true;
       markLoadedIfReady();
     });
@@ -621,10 +607,11 @@ export default function App() {
     const unsubStaff = subscribeToStaff(school.id, (fetchedStaff) => {
       if (!isMounted) return;
       setStaffList(fetchedStaff);
+      staffLoaded = true;
     });
 
-    // Active silent fetch helper for mobile stalls or app resume (never resets Watch stream)
-    const withFetchTimeout = <T,>(promise: Promise<T>, ms = 8000): Promise<T | null> =>
+    // Active silent fetch helper for fast initial sync & mobile resume (never resets Watch stream)
+    const withFetchTimeout = <T,>(promise: Promise<T>, ms = 6000): Promise<T | null> =>
       Promise.race([
         promise.catch(() => null),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
@@ -633,39 +620,45 @@ export default function App() {
     const silentFetchFromServer = async () => {
       if (!isMounted) return;
       try {
-        const [fetchedStudents, fetchedMarks] = await Promise.all([
+        const [fetchedStudents, fetchedMarks, fetchedStaff] = await Promise.all([
           withFetchTimeout(getStudents(school.id)),
           withFetchTimeout(getMarks(school.id)),
+          withFetchTimeout(getStaff(school.id)),
         ]);
         if (!isMounted) return;
         if (Array.isArray(fetchedStudents)) {
           setStudents(fetchedStudents);
           studentsLoaded = true;
-          try {
-            localStorage.setItem(`vidyalayam_school_students_${school.id}`, JSON.stringify(fetchedStudents));
-            localStorage.setItem('vidyalayam_school_students_last', JSON.stringify(fetchedStudents));
-          } catch {}
         }
         if (Array.isArray(fetchedMarks)) {
           setMarks(fetchedMarks);
           marksLoaded = true;
+        }
+        if (Array.isArray(fetchedStaff)) {
+          setStaffList(fetchedStaff);
+          staffLoaded = true;
         }
       } finally {
         if (isMounted) setDataLoading(false);
       }
     };
 
-    // If real-time snapshot hasn't responded within 3.5s (e.g. mobile handover), actively fetch without tearing down listeners
+    // If no local cache exists, fetch in parallel immediately for fastest cold load
+    if (!hasCachedData) {
+      silentFetchFromServer();
+    }
+
+    // If real-time snapshot hasn't delivered fresh server data within 1.8s, fetch actively without tearing down listeners
     const stallKickTimer = setTimeout(() => {
-      if (isMounted && (!studentsLoaded || !marksLoaded)) {
+      if (isMounted && (!studentsLoaded || !marksLoaded || !staffLoaded)) {
         silentFetchFromServer();
       }
-    }, 3500);
+    }, 1800);
 
-    // Hard safety cap: NEVER leave dataLoading spinner stuck past 6 seconds
+    // Hard safety cap: NEVER leave dataLoading spinner stuck past 3.5 seconds
     const maxSpinnerTimer = setTimeout(() => {
       if (isMounted) setDataLoading(false);
-    }, 6000);
+    }, 3500);
 
     // Seamless auto-sync when app returns from background or regains internet
     const handleAppResumed = () => {
@@ -691,12 +684,14 @@ export default function App() {
     if (!school) return;
     setDataLoading(true);
     try {
-      const [fetchedStudents, fetchedMarks] = await Promise.all([
+      const [fetchedStudents, fetchedMarks, fetchedStaff] = await Promise.all([
         getStudents(school.id),
         getMarks(school.id),
+        getStaff(school.id),
       ]);
       setStudents(fetchedStudents);
       setMarks(fetchedMarks);
+      setStaffList(fetchedStaff);
     } catch (err) {
       console.error('Error manually refreshing school data:', err);
     } finally {
@@ -725,6 +720,8 @@ export default function App() {
       try {
         localStorage.removeItem('vidyalayam_tab_history');
         localStorage.setItem('vidyalayam_last_active_tab', 'overview');
+        localStorage.removeItem('vidyalayam_school_students_last');
+        localStorage.removeItem('vidyalayam_school_marks_last');
       } catch (e) {}
       setAuthStatus('loading');
       await logoutSchool();
@@ -989,9 +986,9 @@ export default function App() {
 
         <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 lg:pb-8">
           {dataLoading && (
-            <div className="mb-4 glass-card border border-[#E2E8F0] dark:border-white/10 px-4 py-2 rounded-2xl text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Syncing records with Cloud Firestore...</span>
+            <div className="mb-3 px-3 py-1.5 rounded-xl bg-slate-100/80 dark:bg-white/5 text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2 w-fit">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#C45A2D] dark:text-[#f59c73]" />
+              <span>ડેટા લોડ થઈ રહ્યો છે...</span>
             </div>
           )}
 
@@ -1218,16 +1215,10 @@ export default function App() {
           </ErrorBoundary>
         </main>
 
-        <footer className="bg-white/90 dark:bg-[#0e141b]/90 border-t border-slate-200 dark:border-white/10 pt-5 pb-24 lg:pb-6 text-center text-xs text-slate-600 dark:text-slate-400 space-y-1">
-          <div className="font-bold text-slate-900 dark:text-white tracking-wide">
-            Vidyalayam (વિદ્યાલયમ)
-          </div>
-          <div className="text-emerald-600 dark:text-emerald-400 font-medium">
-            Created by NR Chad
-          </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">
-            General School Management System • Gujarat Education Department Reference Standard
-          </div>
+        <footer className="bg-white/90 dark:bg-[#0e141b]/90 border-t border-slate-200 dark:border-white/10 pt-4 pb-24 lg:pb-5 text-center text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-semibold text-slate-800 dark:text-slate-200">Vidyalayam</span>
+          <span className="mx-2">·</span>
+          <span>Created by NR Chad</span>
         </footer>
         <FirstLaunchPermissionModal schoolName={school?.schoolName || ''} />
         <TTSFloatingBar />

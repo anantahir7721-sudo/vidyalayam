@@ -314,31 +314,38 @@ export const StaffManager: React.FC<StaffManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-card text-xs font-bold text-stone-900 dark:text-[#e4ded6] hover:text-[#9d512d] dark:hover:text-white transition-colors cursor-pointer active:scale-95"
-          title="પાછળના મેનુ પર જાઓ (Go Back)"
-        >
-          <ArrowLeft className="w-4 h-4 text-[#9d512d] dark:text-[#f59c73]" />
-          <span>પાછળ જાઓ (Go Back)</span>
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBack}
+            className="p-2 rounded-xl glass-card text-stone-700 dark:text-[#e4ded6] hover:text-[#9d512d] dark:hover:text-white transition-colors cursor-pointer active:scale-95"
+            title="પાછળ જાઓ"
+          >
+            <ArrowLeft className="w-4 h-4 text-[#9d512d] dark:text-[#f59c73]" />
+          </button>
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight flex items-center gap-2">
+              <span>સ્ટાફ સંચાલન</span>
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">({staffList.length})</span>
+            </h1>
+          </div>
+        </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-600/20 dark:hover:bg-emerald-600/30 dark:text-emerald-400 dark:border-emerald-500/30 text-xs font-bold transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-emerald-700 border border-slate-200 dark:bg-emerald-600/15 dark:hover:bg-emerald-600/25 dark:text-emerald-300 dark:border-emerald-500/30 text-xs font-semibold transition-all cursor-pointer"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>Excel ડાઉનલોડ ({staffList.length})</span>
+            <span>Excel</span>
           </button>
 
           <button
             onClick={handleOpenAdd}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9d512d] hover:bg-[#b55e34] text-white text-xs font-bold shadow-lg transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9d512d] hover:bg-[#b55e34] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>નવા સ્ટાફ ઉમેરો (Add Staff)</span>
+            <span>નવો સ્ટાફ</span>
           </button>
         </div>
       </div>
@@ -362,58 +369,54 @@ export const StaffManager: React.FC<StaffManagerProps> = ({
       )}
 
       {/* Filter and Search Bar */}
-      <div className="glass-panel rounded-3xl border border-[#E2E8F0] dark:border-white/10 p-5 shadow-lg">
-        <div className="flex flex-col sm:flex-row items-center gap-4 justify-between">
-          <div className="relative w-full sm:w-80">
+      <div className="glass-panel rounded-2xl border border-[#E2E8F0] dark:border-white/10 p-3.5 sm:p-4 shadow-sm">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 justify-between">
+          <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 dark:text-[#a99f91]" />
             <input
               type="text"
-              placeholder="નામ, વિષય અથવા ફોનથી શોધો..."
+              placeholder="નામ, વિષય કે ફોનથી શોધો..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="glass-input w-full pl-10 pr-4 py-2.5 rounded-xl text-xs placeholder:text-stone-400 dark:placeholder:text-[#a99f91]"
+              className="glass-input w-full pl-10 pr-4 py-2 rounded-xl text-xs placeholder:text-stone-400 dark:placeholder:text-[#a99f91]"
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-stone-600 dark:text-[#a99f91] font-semibold whitespace-nowrap">વિભાગ:</label>
-              <select
-                value={sectionFilter}
-                onChange={(e) => setSectionFilter(e.target.value)}
-                className="glass-input px-3 py-2 rounded-xl text-xs"
-              >
-                <option value="ALL">બધા વિભાગ (All)</option>
-                <option value="માધ્યમિક">માધ્યમિક (Secondary)</option>
-                <option value="ઉચ્ચતર માધ્યમિક">ઉચ્ચતર માધ્યમિક (Higher Secondary)</option>
-              </select>
-            </div>
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select
+              value={sectionFilter}
+              onChange={(e) => setSectionFilter(e.target.value)}
+              aria-label="વિભાગ ફિલ્ટર"
+              className="glass-input flex-1 sm:flex-none px-3 py-2 rounded-xl text-xs"
+            >
+              <option value="ALL">બધા વિભાગ</option>
+              <option value="માધ્યમિક">માધ્યમિક</option>
+              <option value="ઉચ્ચતર માધ્યમિક">ઉચ્ચતર માધ્યમિક</option>
+            </select>
 
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-stone-600 dark:text-[#a99f91] font-semibold whitespace-nowrap">હોદ્દો:</label>
-              <select
-                value={designationFilter}
-                onChange={(e) => setDesignationFilter(e.target.value)}
-                className="glass-input w-full sm:w-56 px-3 py-2 rounded-xl text-xs"
-              >
-                <option value="ALL">તમામ સ્ટાફ (All)</option>
-                <optgroup label="શૈક્ષણિક સ્ટાફ (Teaching Staff)">
-                  <option value="આચાર્ય (વર્ગ–2)">આચાર્ય (વર્ગ–2)</option>
-                  <option value="આચાર્ય (ઇન્ચાર્જ)">આચાર્ય (ઇન્ચાર્જ)</option>
-                  <option value="શિક્ષણ સહાયક">શિક્ષણ સહાયક</option>
-                  <option value="મદદનીશ શિક્ષક">મદદનીશ શિક્ષક</option>
-                  <option value="Gyan Sahayak">Gyan Sahayak (જ્ઞાન સહાયક)</option>
-                  <option value="Para Teacher">Para Teacher (પેરા ટીચર)</option>
-                </optgroup>
-                <optgroup label="બિન-શૈક્ષણિક સ્ટાફ (Non-Teaching Staff)">
-                  <option value="ક્લાર્ક">ક્લાર્ક (Clerk)</option>
-                  <option value="પટાવાળા">પટાવાળા (Peon)</option>
-                  <option value="સફાઈ કર્મચારી">સફાઈ કર્મચારી (Sweeper)</option>
-                  <option value="ચોકીદાર">ચોકીદાર (Watchman/Guard)</option>
-                </optgroup>
-                <option value="Others">અન્ય (Others)</option>
-              </select>
-            </div>
+            <select
+              value={designationFilter}
+              onChange={(e) => setDesignationFilter(e.target.value)}
+              aria-label="હોદ્દો ફિલ્ટર"
+              className="glass-input flex-1 sm:flex-none sm:w-48 px-3 py-2 rounded-xl text-xs"
+            >
+              <option value="ALL">બધા હોદ્દા</option>
+              <optgroup label="શૈક્ષણિક સ્ટાફ">
+                <option value="આચાર્ય (વર્ગ–2)">આચાર્ય (વર્ગ–2)</option>
+                <option value="આચાર્ય (ઇન્ચાર્જ)">આચાર્ય (ઇન્ચાર્જ)</option>
+                <option value="શિક્ષણ સહાયક">શિક્ષણ સહાયક</option>
+                <option value="મદદનીશ શિક્ષક">મદદનીશ શિક્ષક</option>
+                <option value="Gyan Sahayak">જ્ઞાન સહાયક</option>
+                <option value="Para Teacher">પેરા ટીચર</option>
+              </optgroup>
+              <optgroup label="બિન-શૈક્ષણિક સ્ટાફ">
+                <option value="ક્લાર્ક">ક્લાર્ક</option>
+                <option value="પટાવાળા">પટાવાળા</option>
+                <option value="સફાઈ કર્મચારી">સફાઈ કર્મચારી</option>
+                <option value="ચોકીદાર">ચોકીદાર</option>
+              </optgroup>
+              <option value="Others">અન્ય</option>
+            </select>
           </div>
         </div>
       </div>

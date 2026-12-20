@@ -796,22 +796,26 @@ export const IdCardsManager: React.FC<IdCardsManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-card text-xs font-bold text-slate-800 dark:text-[#e4ded6] hover:text-[#9d512d] dark:hover:text-white transition-colors cursor-pointer active:scale-95"
-          title="પાછળના મેનુ પર જાઓ (Go Back)"
-        >
-          <ArrowLeft className="w-4 h-4 text-[#f59c73]" />
-          <span>પાછળ જાઓ (Go Back)</span>
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onBack}
+            className="p-2 rounded-xl glass-card text-slate-700 dark:text-[#e4ded6] hover:text-[#9d512d] dark:hover:text-white transition-colors cursor-pointer active:scale-95"
+            title="પાછળ જાઓ"
+          >
+            <ArrowLeft className="w-4 h-4 text-[#C45A2D] dark:text-[#f59c73]" />
+          </button>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">
+            આઈડી કાર્ડ
+          </h1>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Header Background Toggle */}
           <button
             onClick={() => setHeaderTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl glass-card text-xs font-semibold text-slate-800 dark:text-[#e4ded6] hover:text-[#9d512d] dark:hover:text-white transition-colors cursor-pointer border border-stone-200 dark:border-white/10"
-            title="હેડર બેકગ્રાઉન્ડ બદલો (ડાર્ક / વ્હાઇટ)"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-700 dark:text-[#e4ded6] transition-colors cursor-pointer border border-stone-200 dark:border-white/10"
+            title="હેડર બેકગ્રાઉન્ડ બદલો"
           >
             <span
               className="w-2.5 h-2.5 rounded-full border"
@@ -820,43 +824,37 @@ export const IdCardsManager: React.FC<IdCardsManagerProps> = ({
                 borderColor: '#f59c73',
               }}
             ></span>
-            <span>હેડર: {headerTheme === 'dark' ? 'ડાર્ક (Dark)' : 'વ્હાઇટ (White)'}</span>
+            <span>{headerTheme === 'dark' ? 'ડાર્ક હેડર' : 'લાઇટ હેડર'}</span>
           </button>
 
           {/* Logo Invert / Contrast Toggle */}
           <button
             onClick={() => setLogoContrast((c) => (c === 'normal' ? 'contrast' : 'normal'))}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl glass-card text-xs font-semibold text-slate-800 dark:text-[#e4ded6] hover:text-[#9d512d] dark:hover:text-white transition-colors cursor-pointer border border-stone-200 dark:border-white/10"
-            title="લોગો કલર (ડાર્ક બેકગ્રાઉન્ડમાં વ્હાઇટ અને વ્હાઇટ બેકગ્રાઉન્ડમાં બ્લેક)"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl glass-card text-xs font-semibold text-slate-700 dark:text-[#e4ded6] transition-colors cursor-pointer border border-stone-200 dark:border-white/10"
+            title="લોગો કલર બદલો"
           >
-            <span className="font-bold text-[10px] px-1 py-0.2 rounded bg-amber-500/20 text-[#9d512d] dark:text-[#f59c73]">
-              B/W
-            </span>
-            <span>
-              લોગો: {logoContrast === 'contrast' ? 'કોન્ટ્રાસ્ટ (White/Black)' : 'મૂળ કલર (Normal)'}
-            </span>
+            <span>{logoContrast === 'contrast' ? 'B/W લોગો' : 'મૂળ લોગો'}</span>
           </button>
 
           {cardType === 'students' && (
             <button
               type="button"
               onClick={() => setIsPhotoZipModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md transition-all cursor-pointer"
-              title="ધોરણ વાઇઝ વિદ્યાર્થીઓના ફોટો ZIP માં ડાઉનલોડ કરો (100x120 px)"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition-all cursor-pointer"
+              title="ફોટો ZIP ડાઉનલોડ (100×120 px)"
             >
-              <Camera className="w-4 h-4" />
-              <span>ફોટો ZIP (100×120)</span>
+              <Camera className="w-3.5 h-3.5" />
+              <span>ફોટો ZIP</span>
             </button>
           )}
 
           <button
             onClick={handlePrint}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#9d512d] hover:bg-[#b55e34] text-white text-xs font-bold shadow-lg transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9d512d] hover:bg-[#b55e34] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
           >
-            <Printer className="w-4 h-4" />
+            <Printer className="w-3.5 h-3.5" />
             <span>
-              A4 ગ્રીડ પ્રિન્ટ (Print{' '}
-              {cardType === 'students' ? studentsToPrint.length : staffToPrint.length} Cards)
+              પ્રિન્ટ ({cardType === 'students' ? studentsToPrint.length : staffToPrint.length})
             </span>
           </button>
         </div>

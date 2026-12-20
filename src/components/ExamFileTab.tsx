@@ -1231,61 +1231,53 @@ export const ExamFileTab: React.FC<ExamFileTabProps> = ({
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-200">
       {/* Top Header Card */}
-      <div className="glass-card rounded-3xl p-5 sm:p-6 border border-[#E2E8F0] dark:border-white/10 shadow-sm relative overflow-hidden bg-gradient-to-br from-white/95 via-[#F8FAFC]/90 to-indigo-50/40 dark:from-[#121921]/95 dark:via-[#16202c]/90 dark:to-indigo-950/20">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-blue-500 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
-              <FileSpreadsheet className="w-6 h-6" />
+      <div className="glass-card rounded-2xl p-4 sm:p-5 border border-[#E2E8F0] dark:border-white/10 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-indigo-600/10 text-indigo-600 dark:bg-indigo-500/20 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                  પરીક્ષા ફાઇલ (Exam File & Blocks)
-                </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/40">
-                  Gujarat Standard
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                {school.schoolName || 'શ્રી શાળા'} • ખંડ નિરીક્ષણ, બ્લોક વિદ્યાર્થી યાદી & ઉત્તરવહી ચકાસણી પત્રકો
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">
+                પરીક્ષા ફાઇલ & બ્લોક
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[260px] sm:max-w-md">
+                {school.schoolName || 'શ્રી શાળા'}
               </p>
             </div>
           </div>
 
           {/* Quick Page Size Switcher (A4 vs Legal) & Reset Data */}
-          <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
-            <div className="flex items-center gap-1.5 bg-white/90 dark:bg-slate-800/90 p-1 rounded-2xl border border-slate-200 dark:border-white/10 shadow-xs">
-              <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 px-2">
-                પેજ સાઇઝ:
-              </span>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-200 dark:border-white/10">
               <button
                 type="button"
                 onClick={() => setPageSize('a4')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   pageSize === 'a4'
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                A4 સાઇઝ
+                A4
               </button>
               <button
                 type="button"
                 onClick={() => setPageSize('legal')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                   pageSize === 'legal'
                     ? 'bg-indigo-600 text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Legal સાઇઝ
+                Legal
               </button>
             </div>
 
             <button
               type="button"
               onClick={handleResetData}
-              className="px-3 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all border border-slate-200 dark:border-white/10 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all border border-slate-200 dark:border-white/10 cursor-pointer"
               title="તમામ ડેટા સાફ કરો"
             >
               સાફ કરો
@@ -1294,11 +1286,8 @@ export const ExamFileTab: React.FC<ExamFileTabProps> = ({
         </div>
 
         {/* 3 Core Exam Selection Buttons & Month-Year Configuration */}
-        <div className="mt-5 pt-4 border-t border-slate-200/80 dark:border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 mr-1">
-              પરીક્ષા પસંદ કરો:
-            </span>
+        <div className="pt-3 border-t border-slate-200/80 dark:border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
             {EXAM_TERM_OPTIONS.map((opt) => {
               const isSelected = selectedExamType === opt.id;
               return (
@@ -1306,9 +1295,9 @@ export const ExamFileTab: React.FC<ExamFileTabProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSelectExamTerm(opt.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                      ? 'bg-indigo-600 text-white shadow-xs'
                       : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 border border-slate-200 dark:border-white/10'
                   }`}
                 >
@@ -1319,31 +1308,23 @@ export const ExamFileTab: React.FC<ExamFileTabProps> = ({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                પરીક્ષા શીર્ષક:
-              </span>
-              <input
-                type="text"
-                value={examTitle}
-                onChange={(e) => setExamTitle(e.target.value)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-900 dark:text-white w-48 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                placeholder="દા.ત. પ્રથમ સત્રાંત પરીક્ષા"
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
-                માસ-વર્ષ:
-              </span>
-              <input
-                type="text"
-                value={monthYear}
-                onChange={(e) => setMonthYear(e.target.value)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-900 dark:text-white w-32 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                placeholder="દા.ત. ઓક્ટોબર- 2026"
-              />
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={examTitle}
+              onChange={(e) => setExamTitle(e.target.value)}
+              className="px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-900 dark:text-white w-44 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="પરીક્ષા શીર્ષક"
+              aria-label="પરીક્ષા શીર્ષક"
+            />
+            <input
+              type="text"
+              value={monthYear}
+              onChange={(e) => setMonthYear(e.target.value)}
+              className="px-3 py-1.5 text-xs font-medium rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-800 text-slate-900 dark:text-white w-32 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              placeholder="માસ-વર્ષ"
+              aria-label="માસ-વર્ષ"
+            />
           </div>
         </div>
       </div>

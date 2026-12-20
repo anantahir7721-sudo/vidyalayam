@@ -37,6 +37,11 @@ export async function getStaff(schoolId: string): Promise<Staff[]> {
   }));
 
   list.sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''));
+  try {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(`vidyalayam_school_staff_${schoolId}`, JSON.stringify(list));
+    }
+  } catch {}
   return list;
 }
 
@@ -59,6 +64,11 @@ export function subscribeToStaff(
             ...(d.data() as Omit<Staff, 'id'>),
           }));
           list.sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''));
+          try {
+            if (typeof window !== 'undefined') {
+              localStorage.setItem(`vidyalayam_school_staff_${schoolId}`, JSON.stringify(list));
+            }
+          } catch {}
           callback(list);
         },
         onError

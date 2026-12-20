@@ -270,92 +270,80 @@ export const AdmissionManager: React.FC<AdmissionManagerProps> = ({
     <div className="space-y-6">
       {/* Toast notification */}
       {toastMessage && (
-        <div className="fixed top-20 right-4 z-50 p-4 rounded-2xl bg-emerald-600 text-white font-bold text-xs shadow-2xl flex items-center gap-2 animate-bounce">
-          <CheckCircle2 className="w-5 h-5 shrink-0" />
+        <div className="fixed top-20 right-4 z-50 px-4 py-3 rounded-xl bg-emerald-600 text-white font-semibold text-xs shadow-xl flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {/* Top Header Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-panel rounded-3xl p-5 sm:p-6 border border-white/10 shadow-lg">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="p-2 rounded-xl bg-stone-100 dark:bg-white/10 text-stone-700 dark:text-[#e4ded6] hover:bg-stone-200 cursor-pointer"
+            className="p-2 rounded-xl bg-white dark:bg-white/10 text-stone-700 dark:text-[#e4ded6] border border-stone-200 dark:border-white/10 hover:bg-stone-100 dark:hover:bg-white/15 cursor-pointer"
             title="પાછા જાઓ"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl sm:text-2xl font-black text-stone-900 dark:text-[#e4ded6] tracking-tight">
-                ઓનલાઇન પ્રવેશ વ્યવસ્થાપન (School Admissions)
+              <h2 className="text-lg sm:text-xl font-bold text-stone-900 dark:text-[#e4ded6] leading-tight">
+                ઓનલાઇન પ્રવેશ
               </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300">
-                {pendingCount} નવી અરજીઓ
+              <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
+                ({pendingCount} બાકી)
               </span>
             </div>
-            <p className="text-xs text-stone-500 dark:text-[#a99f91] mt-0.5">
-              શાળા માટે ઓનલાઇન પ્રવેશ પ્રક્રિયા શરૂ/બંધ કરો, વાલીઓની અરજીઓ ચકાસો અને સીધા વિદ્યાર્થી તરીકે એડમિટ કરો
-            </p>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            type="button"
-            onClick={handleOpenSettings}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#9d512d] hover:bg-[#864424] text-white shadow-sm transition-all cursor-pointer"
-          >
-            <Settings className="w-4 h-4" />
-            <span>પ્રવેશ સેટિંગ્સ & સમયગાળો</span>
-          </button>
-
+        <div className="flex items-center gap-2">
           {onNavigateToStudents && (
             <button
               type="button"
               onClick={onNavigateToStudents}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 dark:bg-white/10 dark:hover:bg-white/15 text-stone-800 dark:text-[#e4ded6] border border-stone-200 dark:border-white/10 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 dark:bg-white/10 dark:hover:bg-white/15 text-stone-700 dark:text-[#e4ded6] border border-stone-200 dark:border-white/10 transition-all cursor-pointer"
             >
-              <User className="w-4 h-4" />
-              <span>વિદ્યાર્થી સંચાલન</span>
+              <User className="w-3.5 h-3.5" />
+              <span>વિદ્યાર્થીઓ</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={handleOpenSettings}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#9d512d] hover:bg-[#864424] text-white shadow-sm transition-all cursor-pointer"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>સેટિંગ્સ</span>
+          </button>
         </div>
       </div>
 
-      {/* Admission Status Banner */}
-      <div className="p-4 rounded-2xl glass-card border border-stone-200 dark:border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#9d512d]/15 text-[#9d512d] dark:text-[#f59c73] flex items-center justify-center shrink-0">
-            <Info className="w-4 h-4" />
-          </div>
-          <div>
-            <span className="font-bold text-stone-900 dark:text-[#e4ded6] block">
-              પ્રવેશ સ્થિતિ:{' '}
-              <span className={school.admissionSettings?.isOpen ? 'text-emerald-600 dark:text-emerald-400 font-extrabold' : 'text-red-500 font-extrabold'}>
-                {school.admissionSettings?.isOpen ? 'સક્રિય (ચાલુ છે)' : 'બંધ છે'}
-              </span>
-            </span>
-            <span className="text-stone-500 dark:text-[#a99f91]">
-              મોડ:{' '}
-              {school.admissionSettings?.mode === 'date_range'
-                ? school.admissionSettings.endDate
-                  ? `તારીખ ગાળો (તા. ${school.admissionSettings.startDate || 'કોઈપણ'} થી તા. ${school.admissionSettings.endDate} સુધી)`
-                  : `શરૂઆત તા. ${school.admissionSettings.startDate || 'આજ'} થી (શાળા જાતે બંધ કરે ત્યાં સુધી ચાલુ રહેશે)`
-                : school.admissionSettings?.mode === 'open'
-                ? 'કાયમી ખુલ્લું (શાળા જાતે બંધ ન કરે ત્યાં સુધી)'
-                : 'પ્રવેશ બંધ છે'}
-            </span>
-          </div>
+      {/* Compact Admission Status Strip */}
+      <div className="px-4 py-2.5 rounded-xl bg-white dark:bg-white/[0.04] border border-stone-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className={`font-bold ${school.admissionSettings?.isOpen ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
+            {school.admissionSettings?.isOpen ? 'પ્રવેશ ચાલુ' : 'પ્રવેશ બંધ'}
+          </span>
+          <span className="text-stone-300 dark:text-white/20">·</span>
+          <span className="text-stone-600 dark:text-[#a99f91]">
+            {school.admissionSettings?.mode === 'date_range'
+              ? school.admissionSettings.endDate
+                ? `${school.admissionSettings.startDate || 'આજ'} થી ${school.admissionSettings.endDate}`
+                : `${school.admissionSettings.startDate || 'આજ'} થી ચાલુ`
+              : school.admissionSettings?.mode === 'open'
+              ? 'કાયમી ખુલ્લું'
+              : 'બંધ છે'}
+          </span>
         </div>
 
         <button
           type="button"
           onClick={handleOpenSettings}
-          className="text-[#9d512d] dark:text-[#f59c73] hover:underline font-bold inline-flex items-center gap-1 self-start sm:self-center cursor-pointer"
+          className="text-[#9d512d] dark:text-[#f59c73] hover:underline font-semibold inline-flex items-center gap-0.5 cursor-pointer"
         >
           <span>બદલો</span>
           <ChevronRight className="w-3.5 h-3.5" />

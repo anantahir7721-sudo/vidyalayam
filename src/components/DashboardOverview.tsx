@@ -3,47 +3,33 @@ import { School, Student, MarkRecord, Staff } from '../types';
 import {
   Users,
   Award,
-  ShieldCheck,
   Building,
   ArrowRight,
   Sparkles,
-  Calendar,
-  CheckCircle,
   BookOpen,
   UserCheck,
   CreditCard,
   FileText,
   FileSpreadsheet,
   Settings,
-  GraduationCap,
   BarChart3,
-  Phone,
-  Mail,
-  MapPin,
-  Clock,
-  Layers,
-  Edit3,
   MessageSquare,
   UserPlus,
   Newspaper,
   Lightbulb,
   HelpCircle,
-  ToggleLeft,
-  ToggleRight,
-  Flame,
   Presentation,
-  Bell,
   Cake,
-  PartyPopper,
   Send,
   ArrowRightLeft,
+  ClipboardList,
+  SlidersHorizontal,
+  Edit3,
 } from 'lucide-react';
 import { ActiveTabType } from './Navbar';
-import { VidyalayamLogo } from './VidyalayamLogo';
 import { UniversalStudentSearch } from './UniversalStudentSearch';
 import { DailyKnowledgeModal } from './DailyKnowledgeModal';
 import { updateSchoolProfile } from '../services/firestoreService';
-import { getAppVersion } from '../services/appUpdateService';
 import { getTodayBirthdays, getUpcomingBirthdays } from '../services/birthdayService';
 
 interface DashboardOverviewProps {
@@ -56,6 +42,23 @@ interface DashboardOverviewProps {
   onSchoolUpdated?: (updated: Partial<School>) => void;
 }
 
+type CategoryFilter = 'all' | 'students' | 'academic' | 'staff_docs' | 'comms';
+
+interface FeatureTile {
+  id: ActiveTabType;
+  title: string;
+  subtitle: string;
+  icon: React.ReactNode;
+  iconBg: string;
+  meta?: string;
+}
+
+interface FeatureCategory {
+  id: Exclude<CategoryFilter, 'all'>;
+  label: string;
+  items: FeatureTile[];
+}
+
 export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   school,
   students,
@@ -65,23 +68,27 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   onStudentUpdated,
   onSchoolUpdated,
 }) => {
+  const [selectedCategory, setSelectedCategory] = React.useState<CategoryFilter>('all');
+  const [showDailySettings, setShowDailySettings] = React.useState(false);
   const [knowledgeModalOpen, setKnowledgeModalOpen] = React.useState(false);
   const [modalInitialTab, setModalInitialTab] = React.useState<
     'news' | 'prashnotari' | 'janva_jevu' | 'abhivyakti' | 'suvichar' | 'presentation'
   >('news');
+
   const [newsEnabled, setNewsEnabled] = React.useState(school.dailyNewsEnabled !== false);
   const [prashnotariEnabled, setPrashnotariEnabled] = React.useState(school.dailyPrashnotariEnabled !== false);
   const [janvaJevuEnabled, setJanvaJevuEnabled] = React.useState(school.dailyJanvaJevuEnabled !== false);
   const [abhivyaktiEnabled, setAbhivyaktiEnabled] = React.useState(school.dailyAbhivyaktiEnabled !== false);
   const [suvicharEnabled, setSuvicharEnabled] = React.useState(school.dailySuvicharEnabled !== false);
   const [presentationEnabled, setPresentationEnabled] = React.useState(
-    school.dailyPresentationEnabled !== false && (() => {
-      try {
-        return localStorage.getItem('vidyalayam_presentation_enabled') !== 'false';
-      } catch {
-        return true;
-      }
-    })()
+    school.dailyPresentationEnabled !== false &&
+      (() => {
+        try {
+          return localStorage.getItem('vidyalayam_presentation_enabled') !== 'false';
+        } catch {
+          return true;
+        }
+      })()
   );
 
   React.useEffect(() => {
@@ -91,13 +98,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     setAbhivyaktiEnabled(school.dailyAbhivyaktiEnabled !== false);
     setSuvicharEnabled(school.dailySuvicharEnabled !== false);
     setPresentationEnabled(
-      school.dailyPresentationEnabled !== false && (() => {
-        try {
-          return localStorage.getItem('vidyalayam_presentation_enabled') !== 'false';
-        } catch {
-          return true;
-        }
-      })()
+      school.dailyPresentationEnabled !== false &&
+        (() => {
+          try {
+            return localStorage.getItem('vidyalayam_presentation_enabled') !== 'false';
+          } catch {
+            return true;
+          }
+        })()
     );
   }, [
     school.dailyNewsEnabled,
@@ -108,438 +116,355 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     school.dailyPresentationEnabled,
   ]);
 
-  const saveTogglesToStorage = (
-    news: boolean,
-    prash: boolean,
-    janva: boolean,
-    abhi: boolean,
-    suv: boolean,
-    pres: boolean = presentationEnabled
+  const updateDailyToggle = async (
+    field:
+      | 'dailyNewsEnabled'
+      | 'dailyPrashnotariEnabled'
+      | 'dailyJanvaJevuEnabled'
+      | 'dailyAbhivyaktiEnabled'
+      | 'dailySuvicharEnabled'
+      | 'dailyPresentationEnabled',
+    nextVal: boolean
   ) => {
-    try {
-      localStorage.setItem(
-        `school_toggles_${school.id}`,
-        JSON.stringify({
-          dailyNewsEnabled: news,
-          dailyPrashnotariEnabled: prash,
-          dailyJanvaJevuEnabled: janva,
-          dailyAbhivyaktiEnabled: abhi,
-          dailySuvicharEnabled: suv,
-          dailyPresentationEnabled: pres,
-          updatedAt: Date.now(),
-        })
-      );
-      localStorage.setItem('vidyalayam_presentation_enabled', String(pres));
-    } catch (e) {}
-  };
+    const setters: Record<typeof field, React.Dispatch<React.SetStateAction<boolean>>> = {
+      dailyNewsEnabled: setNewsEnabled,
+      dailyPrashnotariEnabled: setPrashnotariEnabled,
+      dailyJanvaJevuEnabled: setJanvaJevuEnabled,
+      dailyAbhivyaktiEnabled: setAbhivyaktiEnabled,
+      dailySuvicharEnabled: setSuvicharEnabled,
+      dailyPresentationEnabled: setPresentationEnabled,
+    };
 
-  const handleToggleNews = async (nextVal: boolean) => {
-    setNewsEnabled(nextVal);
-    saveTogglesToStorage(nextVal, prashnotariEnabled, janvaJevuEnabled, abhivyaktiEnabled, suvicharEnabled);
+    const nextState = {
+      dailyNewsEnabled: newsEnabled,
+      dailyPrashnotariEnabled: prashnotariEnabled,
+      dailyJanvaJevuEnabled: janvaJevuEnabled,
+      dailyAbhivyaktiEnabled: abhivyaktiEnabled,
+      dailySuvicharEnabled: suvicharEnabled,
+      dailyPresentationEnabled: presentationEnabled,
+      [field]: nextVal,
+    };
+
+    setters[field](nextVal);
     try {
-      await updateSchoolProfile(school.id, { dailyNewsEnabled: nextVal });
-      if (onSchoolUpdated) {
-        onSchoolUpdated({ dailyNewsEnabled: nextVal });
+      localStorage.setItem(`school_toggles_${school.id}`, JSON.stringify({ ...nextState, updatedAt: Date.now() }));
+      if (field === 'dailyPresentationEnabled') {
+        localStorage.setItem('vidyalayam_presentation_enabled', String(nextVal));
       }
+    } catch {}
+
+    try {
+      await updateSchoolProfile(school.id, { [field]: nextVal });
+      onSchoolUpdated?.({ [field]: nextVal });
     } catch (e) {
-      console.error('Failed to toggle news:', e);
-      setNewsEnabled(!nextVal);
+      console.error(`Failed to toggle ${field}:`, e);
+      setters[field](!nextVal);
     }
   };
 
-  const handleTogglePrashnotari = async (nextVal: boolean) => {
-    setPrashnotariEnabled(nextVal);
-    saveTogglesToStorage(newsEnabled, nextVal, janvaJevuEnabled, abhivyaktiEnabled, suvicharEnabled);
-    try {
-      await updateSchoolProfile(school.id, { dailyPrashnotariEnabled: nextVal });
-      if (onSchoolUpdated) {
-        onSchoolUpdated({ dailyPrashnotariEnabled: nextVal });
-      }
-    } catch (e) {
-      console.error('Failed to toggle prashnotari:', e);
-      setPrashnotariEnabled(!nextVal);
+  // Core counts (memoized for instant re-renders)
+  const stats = React.useMemo(() => {
+    let std9 = 0;
+    let std10 = 0;
+    let std11 = 0;
+    let std12 = 0;
+    for (const s of students) {
+      const std = String(s.standard);
+      if (std === '9') std9++;
+      else if (std === '10') std10++;
+      else if (std === '11') std11++;
+      else if (std === '12') std12++;
     }
-  };
 
-  const handleToggleJanvaJevu = async (nextVal: boolean) => {
-    setJanvaJevuEnabled(nextVal);
-    saveTogglesToStorage(newsEnabled, prashnotariEnabled, nextVal, abhivyaktiEnabled, suvicharEnabled);
-    try {
-      await updateSchoolProfile(school.id, { dailyJanvaJevuEnabled: nextVal });
-      if (onSchoolUpdated) {
-        onSchoolUpdated({ dailyJanvaJevuEnabled: nextVal });
-      }
-    } catch (e) {
-      console.error('Failed to toggle janva jevu:', e);
-      setJanvaJevuEnabled(!nextVal);
+    let teaching = 0;
+    let nonTeaching = 0;
+    for (const st of staffList) {
+      const isNonTeaching =
+        st.category === 'non_teaching' ||
+        st.designation?.toLowerCase().includes('peon') ||
+        st.designation?.toLowerCase().includes('clerk');
+      if (isNonTeaching) nonTeaching++;
+      else teaching++;
     }
-  };
 
-  const handleToggleAbhivyakti = async (nextVal: boolean) => {
-    setAbhivyaktiEnabled(nextVal);
-    saveTogglesToStorage(newsEnabled, prashnotariEnabled, janvaJevuEnabled, nextVal, suvicharEnabled);
-    try {
-      await updateSchoolProfile(school.id, { dailyAbhivyaktiEnabled: nextVal });
-      if (onSchoolUpdated) {
-        onSchoolUpdated({ dailyAbhivyaktiEnabled: nextVal });
-      }
-    } catch (e) {
-      console.error('Failed to toggle abhivyakti:', e);
-      setAbhivyaktiEnabled(!nextVal);
+    let ekam = 0;
+    for (const m of marks) {
+      if (m.examType.includes('એકમ કસોટી')) ekam++;
     }
-  };
 
-  const handleToggleSuvichar = async (nextVal: boolean) => {
-    setSuvicharEnabled(nextVal);
-    saveTogglesToStorage(newsEnabled, prashnotariEnabled, janvaJevuEnabled, abhivyaktiEnabled, nextVal, presentationEnabled);
-    try {
-      await updateSchoolProfile(school.id, { dailySuvicharEnabled: nextVal });
-      if (onSchoolUpdated) {
-        onSchoolUpdated({ dailySuvicharEnabled: nextVal });
-      }
-    } catch (e) {
-      console.error('Failed to toggle suvichar:', e);
-      setSuvicharEnabled(!nextVal);
-    }
-  };
+    return {
+      std9,
+      std10,
+      std11,
+      std12,
+      teaching,
+      nonTeaching,
+      ekam,
+      term: marks.length - ekam,
+    };
+  }, [students, staffList, marks]);
 
-  const handleTogglePresentation = async (nextVal: boolean) => {
-    setPresentationEnabled(nextVal);
-    saveTogglesToStorage(newsEnabled, prashnotariEnabled, janvaJevuEnabled, abhivyaktiEnabled, suvicharEnabled, nextVal);
-    try {
-      await updateSchoolProfile(school.id, { dailyPresentationEnabled: nextVal });
-      if (onSchoolUpdated) {
-        onSchoolUpdated({ dailyPresentationEnabled: nextVal });
-      }
-    } catch (e) {
-      console.error('Failed to toggle presentation:', e);
-      setPresentationEnabled(!nextVal);
-    }
-  };
+  const todayBirthdays = React.useMemo(
+    () => getTodayBirthdays(students, staffList, new Date(), 'gu'),
+    [students, staffList]
+  );
 
-  // Statistics calculations
-  const std9Count = students.filter((s) => String(s.standard) === '9').length;
-  const std10Count = students.filter((s) => String(s.standard) === '10').length;
-  const std11Count = students.filter((s) => String(s.standard) === '11').length;
-  const std12Count = students.filter((s) => String(s.standard) === '12').length;
+  const upcomingBirthdays = React.useMemo(
+    () => getUpcomingBirthdays(students, staffList, 5, new Date(), 'gu'),
+    [students, staffList]
+  );
 
-  const isBoy = (g?: string) => {
-    if (!g) return false;
-    const str = String(g).trim().toLowerCase();
-    return str === 'boy' || str === 'male' || str === 'm' || str === 'કુમાર' || str === 'પુરુષ' || str === 'છોકરો';
-  };
-
-  const isGirl = (g?: string) => {
-    if (!g) return false;
-    const str = String(g).trim().toLowerCase();
-    return str === 'girl' || str === 'female' || str === 'f' || str === 'કન્યા' || str === 'સ્ત્રી' || str === 'છોકરી';
-  };
-
-  const boysCount = students.filter((s) => isBoy(s.gender)).length;
-  const girlsCount = students.filter((s) => isGirl(s.gender)).length;
-
-  const teachingStaffCount = staffList.filter(
-    (st) =>
-      st.category === 'teaching' ||
-      !st.category ||
-      st.designation?.toLowerCase().includes('teacher') ||
-      st.designation?.includes('શિક્ષક')
-  ).length;
-  const nonTeachingStaffCount = staffList.filter(
-    (st) =>
-      st.category === 'non_teaching' ||
-      st.designation?.toLowerCase().includes('peon') ||
-      st.designation?.toLowerCase().includes('clerk')
-  ).length;
-
-  const ekamKasotiCount = marks.filter((m) => m.examType.includes('એકમ કસોટી')).length;
-  const termExamsCount = marks.filter((m) => !m.examType.includes('એકમ કસોટી')).length;
-
-  const todayBirthdays = React.useMemo(() => {
-    return getTodayBirthdays(students, staffList, new Date(), 'gu');
-  }, [students, staffList]);
-
-  const upcomingBirthdays = React.useMemo(() => {
-    return getUpcomingBirthdays(students, staffList, 5, new Date(), 'gu');
-  }, [students, staffList]);
-
-  // Unified modules (No duplicates: Ekam Kasoti & Term Exams unified under 'exams')
-  // Core modules
-  const modules = [
+  const categories: FeatureCategory[] = [
     {
-      id: 'students' as ActiveTabType,
-      title: 'વિદ્યાર્થી સંચાલન (Students)',
-      desc: 'ધોરણ ૯ થી ૧૨ ના તમામ વિદ્યાર્થીઓની નોંધણી, રોલ નં, GR નં, જાતિવાર વિગતો, જન્મતારીખ અને Excel Import/Export.',
-      icon: <Users className="w-5 h-5 text-blue-400" />,
-      badge: `${students.length} વિદ્યાર્થી`,
-      color: 'hover:border-blue-500/40',
-      actionText: 'વિદ્યાર્થીઓ જુઓ',
+      id: 'students',
+      label: 'વિદ્યાર્થીઓ',
+      items: [
+        {
+          id: 'students',
+          title: 'વિદ્યાર્થી યાદી',
+          subtitle: 'નોંધણી, GR અને Excel',
+          icon: <Users className="w-5 h-5" />,
+          iconBg: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+          meta: `${students.length}`,
+        },
+        {
+          id: 'admissions',
+          title: 'નવા પ્રવેશ',
+          subtitle: 'ઓનલાઇન પ્રવેશ અરજીઓ',
+          icon: <UserPlus className="w-5 h-5" />,
+          iconBg: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
+          meta: school.admissionSettings?.isOpen ? 'ચાલુ' : undefined,
+        },
+        {
+          id: 'promotion_dropbox',
+          title: 'પ્રમોશન & ડ્રોપબોક્સ',
+          subtitle: 'ટ્રાન્સફર અને આયાત',
+          icon: <ArrowRightLeft className="w-5 h-5" />,
+          iconBg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+        },
+        {
+          id: 'birthdays',
+          title: 'જન્મદિવસ',
+          subtitle: 'શુભેચ્છા કાર્ડ અને યાદી',
+          icon: <Cake className="w-5 h-5" />,
+          iconBg: 'bg-pink-500/10 text-pink-600 dark:text-pink-400',
+          meta: todayBirthdays.length > 0 ? `આજે ${todayBirthdays.length}` : undefined,
+        },
+      ],
     },
     {
-      id: 'promotion_dropbox' as ActiveTabType,
-      title: '🔄 પ્રમોશન, ટ્રાન્સફર & ડ્રોપબોક્સ (Promotion & Dropbox)',
-      desc: 'વાર્ષિક પ્રમોશન (Promote / Fail / Dropbox), ટ્રાન્સફર/ડ્રોપઆઉટ અને અન્ય શાળાના ડ્રોપબોક્સમાંથી વિદ્યાર્થી શોધી આયાત કરો.',
-      icon: <ArrowRightLeft className="w-5 h-5 text-emerald-500" />,
-      badge: 'Promotion & Dropbox',
-      color: 'hover:border-emerald-500/40',
-      actionText: 'પ્રમોશન / ડ્રોપબોક્સ ખોલો',
+      id: 'academic',
+      label: 'પરીક્ષા & પરિણામ',
+      items: [
+        {
+          id: 'results',
+          title: 'પરિણામ',
+          subtitle: 'ધો. ૯–૧૨ ગુણપત્રક',
+          icon: <Award className="w-5 h-5" />,
+          iconBg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+        },
+        {
+          id: 'exam_file',
+          title: 'પરીક્ષા ફાઇલ',
+          subtitle: 'બ્લોક અને નિરીક્ષણ પત્રક',
+          icon: <FileSpreadsheet className="w-5 h-5" />,
+          iconBg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+        },
+        {
+          id: 'online_exams',
+          title: 'ઓનલાઇન MCQ',
+          subtitle: 'કસોટી અને પરિણામ',
+          icon: <FileText className="w-5 h-5" />,
+          iconBg: 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
+        },
+        {
+          id: 'exams',
+          title: 'પરીક્ષાઓ & ગુણ',
+          subtitle: 'એકમ કસોટી અને સત્રાંત',
+          icon: <ClipboardList className="w-5 h-5" />,
+          iconBg: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
+          meta: `${marks.length}`,
+        },
+        {
+          id: 'subjects',
+          title: 'વિષયો',
+          subtitle: 'ધો. ૯–૧૨ વિષય ગોઠવણી',
+          icon: <BookOpen className="w-5 h-5" />,
+          iconBg: 'bg-[#C45A2D]/10 text-[#C45A2D] dark:text-[#f59c73]',
+        },
+      ],
     },
     {
-      id: 'results' as ActiveTabType,
-      title: '📊 પરિણામ અને ગુણપત્રક કેન્દ્ર (Results & Marks - Std 9 to 12)',
-      desc: 'ધોરણ ૯ થી ૧૨ માટે પ્રથમ, દ્વિતીય, એકમ કસોટી, આંતરિક અને પ્રાયોગિક ગુણ એન્ટ્રી, એક્સેલ જેવી ઓટો ગણતરી, સિદ્ધિ/કૃપા ગુણ અને વાર્ષિક પરિણામ પત્રકો.',
-      icon: <FileSpreadsheet className="w-5 h-5 text-amber-500" />,
-      badge: 'ધોરણ ૯–૧૨ Excel પદ્ધતિ',
-      color: 'hover:border-amber-500/40',
-      actionText: 'પરિણામ કેન્દ્ર ખોલો',
+      id: 'staff_docs',
+      label: 'સ્ટાફ & દસ્તાવેજ',
+      items: [
+        {
+          id: 'staff',
+          title: 'સ્ટાફ',
+          subtitle: 'શિક્ષક અને કર્મચારી યાદી',
+          icon: <UserCheck className="w-5 h-5" />,
+          iconBg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+          meta: `${staffList.length}`,
+        },
+        {
+          id: 'idcards',
+          title: 'ID Cards',
+          subtitle: 'ઓળખપત્ર A4 પ્રિન્ટ',
+          icon: <CreditCard className="w-5 h-5" />,
+          iconBg: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
+        },
+        {
+          id: 'certificates',
+          title: 'પ્રમાણપત્ર',
+          subtitle: 'બોનાફાઈડ અને ચારિત્ર્ય',
+          icon: <FileText className="w-5 h-5" />,
+          iconBg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+        },
+        {
+          id: 'outward_letters',
+          title: 'જાવક પત્ર',
+          subtitle: 'લેટરહેડ અને રજિસ્ટર',
+          icon: <Send className="w-5 h-5" />,
+          iconBg: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+        },
+        {
+          id: 'reports',
+          title: 'અહેવાલો',
+          subtitle: 'Excel નિકાસ',
+          icon: <BarChart3 className="w-5 h-5" />,
+          iconBg: 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
+        },
+      ],
     },
     {
-      id: 'exam_file' as ActiveTabType,
-      title: '📁 પરીક્ષા ફાઇલ & બ્લોક વ્યવસ્થા (Exam File & Blocks)',
-      desc: 'ખંડ નિરીક્ષણ પત્રક, બ્લોક વાઇઝ વિદ્યાર્થી બેઠક યાદી, ઉત્તરવહી પરીક્ષણ કાર્ય અને AI સમયપત્રક સ્કેનર (A4 / Legal PDF).',
-      icon: <FileSpreadsheet className="w-5 h-5 text-indigo-400" />,
-      badge: 'ખંડ નિરીક્ષણ & બ્લોક યાદી',
-      color: 'hover:border-indigo-500/40',
-      actionText: 'પરીક્ષા ફાઇલ ખોલો',
-    },
-    {
-      id: 'admissions' as ActiveTabType,
-      title: 'ઓનલાઇન પ્રવેશ સંચાલન (Admissions Portal)',
-      desc: 'શાળા પ્રવેશ પ્રક્રિયા શરૂ/બંધ કરો, તારીખ ગાળો નક્કી કરો, વાલીઓની ઓનલાઇન અરજીઓ ચકાસો અને સીધા વિદ્યાર્થી તરીકે એડમિટ કરો.',
-      icon: <UserPlus className="w-5 h-5 text-indigo-400" />,
-      badge: 'ઓનલાઇન પ્રવેશ',
-      color: 'hover:border-indigo-500/40',
-      actionText: 'પ્રવેશ અરજીઓ જુઓ',
-    },
-    {
-      id: 'staff' as ActiveTabType,
-      title: 'શિક્ષક અને સ્ટાફ (Staff Manager)',
-      desc: 'આચાર્યશ્રી, શિક્ષકો અને કર્મચારીઓની યાદી, શૈક્ષણિક લાયકાત, વિષય, હોદ્દો, સંપર્ક અને A4 સ્ટાફ યાદી.',
-      icon: <UserCheck className="w-5 h-5 text-amber-400" />,
-      badge: `${staffList.length} સ્ટાફ સભ્યો`,
-      color: 'hover:border-amber-500/40',
-      actionText: 'સ્ટાફ સંચાલન',
-    },
-    {
-      id: 'birthdays' as ActiveTabType,
-      title: '🎂 જન્મદિવસ કેન્દ્ર (Birthday Celebrations)',
-      desc: 'વિદ્યાર્થીઓ અને સ્ટાફના જન્મદિવસ માટે ઓટો-જનરેટેડ સુંદર બર્થડે કાર્ડ, વિવિધ શુભકામના સંદેશ, A4 PDF પ્રિન્ટ અને ગ્રૂપ શેરિંગ.',
-      icon: <Cake className="w-5 h-5 text-pink-400" />,
-      badge: todayBirthdays.length > 0 ? `આજે ${todayBirthdays.length} જન્મદિવસ!` : 'કાર્ડ & શુભેચ્છાઓ',
-      color: 'hover:border-pink-500/40',
-      actionText: 'બર્થડે કાર્ડ જુઓ',
-    },
-    {
-      id: 'online_exams' as ActiveTabType,
-      title: '📝 ઓનલાઇન MCQ પરીક્ષા કેન્દ્ર (Online Exam Center)',
-      desc: 'શાળાકીય અને એક્સ્ટ્રા MCQ પરીક્ષાઓ, ઓટો-ઇવેલ્યુએશન, AI પ્રશ્ન આયાત, પ્રશ્ન બેંક અને પરિણામ એનાલિટિક્સ.',
-      icon: <FileText className="w-5 h-5 text-teal-400" />,
-      badge: 'MCQs & AI Importer',
-      color: 'hover:border-teal-500/40',
-      actionText: 'ઓનલાઇન કસોટી',
-    },
-    {
-      id: 'parent_messaging' as ActiveTabType,
-      title: 'વાલી સંચાર & મેસેજિંગ (Parent Messaging)',
-      desc: 'પરીક્ષાનું પરિણામ એક બટનથી દરેક વિદ્યાર્થીના વાલીના મોબાઇલમાં WhatsApp / SMS દ્વારા મોકલો. સામાન્ય સૂચનાઓ અને પરિપત્રોનું પર્સનલ બ્રોડકાસ્ટ.',
-      icon: <MessageSquare className="w-5 h-5 text-emerald-400" />,
-      badge: 'WhatsApp & SMS',
-      color: 'hover:border-emerald-500/40',
-      actionText: 'વાલીઓને મેસેજ મોકલો',
-    },
-    {
-      id: 'idcards' as ActiveTabType,
-      title: 'ઓળખપત્ર જનરેટર (ID Cards Generator)',
-      desc: 'વિદ્યાર્થીઓ અને સ્ટાફ સભ્યો માટે આકર્ષક રંગીન ઓળખપત્ર, QR/બારકોડ અને A4 પેજ પર ૮ કાર્ડ્સ પ્રિન્ટ.',
-      icon: <CreditCard className="w-5 h-5 text-cyan-400" />,
-      badge: 'A4 8-Grid Print',
-      color: 'hover:border-cyan-500/40',
-      actionText: 'ID Cards પ્રિન્ટ',
-    },
-    {
-      id: 'certificates' as ActiveTabType,
-      title: 'બોનાફાઈડ અને પ્રમાણપત્ર (Certificates)',
-      desc: 'સત્તાવાર બોનાફાઈડ પ્રમાણપત્ર, ચારિત્ર્ય પ્રમાણપત્ર અને શાળા છોડ્યાનું પ્રમાણપત્ર સત્તાવાર પ્રિન્ટ.',
-      icon: <FileText className="w-5 h-5 text-indigo-400" />,
-      badge: 'સત્તાવાર દસ્તાવેજ',
-      color: 'hover:border-indigo-500/40',
-      actionText: 'પ્રમાણપત્ર કાઢો',
-    },
-    {
-      id: 'outward_letters' as ActiveTabType,
-      title: '✉️ જાવક પત્ર & લેટરહેડ (Outward Letters)',
-      desc: 'A4 PNG લેટરહેડ અને આચાર્યની સહી (With/Without Sign) સાથે સત્તાવાર જાવક પત્ર બનાવો અને રજિસ્ટર હિસ્ટ્રી સાચવો.',
-      icon: <Send className="w-5 h-5 text-blue-500" />,
-      badge: 'Letterhead & Sign PDF',
-      color: 'hover:border-blue-500/40',
-      actionText: 'જાવક પત્ર લખો',
-    },
-    {
-      id: 'reports' as ActiveTabType,
-      title: 'શાળા અહેવાલો અને એક્સેલ (School Reports)',
-      desc: 'સમગ્ર શાળાનો માસ્ટર ડેટા, વિદ્યાર્થીઓની યાદી અને પરીક્ષા પરિણામો ૧-ક્લિકમાં Excel માં એક્સપોર્ટ કરો.',
-      icon: <BarChart3 className="w-5 h-5 text-teal-400" />,
-      badge: '૧-ક્લિક એક્સપોર્ટ',
-      color: 'hover:border-teal-500/40',
-      actionText: 'Excel રિપોર્ટસ',
-    },
-    {
-      id: 'subjects' as ActiveTabType,
-      title: 'વિષય વ્યવસ્થાપન (Subject Management)',
-      desc: 'ધોરણ ૯ થી ૧૨ માટે GSEB માન્ય વિષયો, વિષય કોડ અને શાળા કક્ષાના કસ્ટમ વિષયો ગોઠવો.',
-      icon: <BookOpen className="w-5 h-5 text-orange-400" />,
-      badge: 'ધોરણ ૯–૧૨ વિષયો',
-      color: 'hover:border-orange-500/40',
-      actionText: 'વિષયો ગોઠવો',
-    },
-    {
-      id: 'profile' as ActiveTabType,
-      title: 'શાળા પ્રોફાઇલ અને સેટિંગ્સ (School Profile)',
-      desc: 'શાળાનું નામ, DISE કોડ, સરનામું, આચાર્યશ્રીની વિગત, સંપર્ક નંબર, ઈમેલ અને સંસ્થાકીય માહિતી.',
-      icon: <Building className="w-5 h-5 text-[#f59c73]" />,
-      badge: 'પ્રોફાઇલ સેટિંગ',
-      color: 'hover:border-[#f59c73]/40',
-      actionText: 'પ્રોફાઇલ જુઓ',
+      id: 'comms',
+      label: 'સંચાર & ખાતું',
+      items: [
+        {
+          id: 'parent_messaging',
+          title: 'વાલી સંચાર',
+          subtitle: 'WhatsApp અને SMS',
+          icon: <MessageSquare className="w-5 h-5" />,
+          iconBg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+        },
+        {
+          id: 'profile',
+          title: 'શાળા પ્રોફાઇલ',
+          subtitle: 'DISE, લોગો અને સહી',
+          icon: <Building className="w-5 h-5" />,
+          iconBg: 'bg-[#C45A2D]/10 text-[#C45A2D] dark:text-[#f59c73]',
+        },
+        {
+          id: 'settings',
+          title: 'સેટિંગ્સ',
+          subtitle: 'થીમ અને અપડેટ્સ',
+          icon: <Settings className="w-5 h-5" />,
+          iconBg: 'bg-slate-500/10 text-slate-600 dark:text-slate-300',
+        },
+      ],
     },
   ];
 
-  return (
-    <div className="space-y-6 sm:space-y-8">
-      {/* =========================================================================
-          STARTING SECTION: SCHOOL BASIC INFORMATION (શાળાની મૂળભૂત માહિતી)
-          ========================================================================= */}
-      <section className="glass-panel rounded-2xl sm:rounded-3xl border border-[#E2E8F0] dark:border-white/10 p-4 sm:p-7 shadow-xl">
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 sm:gap-6">
-          {/* Main Info */}
-          <div className="flex-1 space-y-3">
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <span className="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-[#FBE9DF] text-[#C45A2D] border border-[#C45A2D]/30 dark:bg-[#9d512d]/25 dark:text-[#f59c73] dark:border-[#9d512d]/40 inline-flex items-center gap-1.5 shadow-xs">
-                <Building className="w-3.5 h-3.5 text-[#C45A2D] dark:text-[#f59c73]" />
-                <span>શાળા માહિતી</span>
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-slate-100 text-slate-800 border border-[#E2E8F0] dark:bg-white/5 dark:border-white/10 dark:text-[#e4ded6]">
-                DISE: {school.diseCode}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/30 shadow-xs">
-                માન્ય શાળા • સક્રિય
-              </span>
-            </div>
+  const filterTabs: { id: CategoryFilter; label: string }[] = [
+    { id: 'all', label: 'બધું' },
+    { id: 'students', label: 'વિદ્યાર્થીઓ' },
+    { id: 'academic', label: 'પરીક્ષા & પરિણામ' },
+    { id: 'staff_docs', label: 'સ્ટાફ & દસ્તાવેજ' },
+    { id: 'comms', label: 'સંચાર & ખાતું' },
+  ];
 
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-950 dark:text-[#e4ded6] tracking-tight leading-snug">
+  const visibleCategories =
+    selectedCategory === 'all'
+      ? categories
+      : categories.filter((c) => c.id === selectedCategory);
+
+  const dailyActions = [
+    {
+      tab: 'news' as const,
+      field: 'dailyNewsEnabled' as const,
+      label: 'સમાચાર',
+      enabled: newsEnabled,
+      icon: <Newspaper className="w-4 h-4" />,
+      color: 'text-[#C45A2D] dark:text-[#f59c73]',
+    },
+    {
+      tab: 'prashnotari' as const,
+      field: 'dailyPrashnotariEnabled' as const,
+      label: 'પ્રશ્નોત્તરી',
+      enabled: prashnotariEnabled,
+      icon: <HelpCircle className="w-4 h-4" />,
+      color: 'text-sky-600 dark:text-sky-400',
+    },
+    {
+      tab: 'janva_jevu' as const,
+      field: 'dailyJanvaJevuEnabled' as const,
+      label: 'જાણવા જેવું',
+      enabled: janvaJevuEnabled,
+      icon: <Lightbulb className="w-4 h-4" />,
+      color: 'text-amber-600 dark:text-amber-400',
+    },
+    {
+      tab: 'abhivyakti' as const,
+      field: 'dailyAbhivyaktiEnabled' as const,
+      label: 'અભિવ્યક્તિ',
+      enabled: abhivyaktiEnabled,
+      icon: <Sparkles className="w-4 h-4" />,
+      color: 'text-purple-600 dark:text-purple-400',
+    },
+    {
+      tab: 'suvichar' as const,
+      field: 'dailySuvicharEnabled' as const,
+      label: 'સુવિચાર',
+      enabled: suvicharEnabled,
+      icon: <Sparkles className="w-4 h-4" />,
+      color: 'text-emerald-600 dark:text-emerald-400',
+    },
+    {
+      tab: 'presentation' as const,
+      field: 'dailyPresentationEnabled' as const,
+      label: 'પ્રેઝન્ટેશન',
+      enabled: presentationEnabled,
+      icon: <Presentation className="w-4 h-4" />,
+      color: 'text-teal-600 dark:text-teal-400',
+    },
+  ];
+
+  const metaParts: string[] = [];
+  if (school.diseCode) metaParts.push(`DISE: ${school.diseCode}`);
+  if (school.district) metaParts.push(school.district);
+  metaParts.push(school.academicYear || '2026-27');
+  if (school.principalName) metaParts.push(school.principalName);
+
+  return (
+    <div className="space-y-6">
+      {/* 1. School Header + Universal Search */}
+      <section className="bg-white dark:bg-[#121921] rounded-2xl border border-slate-200 dark:border-white/10 p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-[#e4ded6] tracking-tight truncate">
               {school.schoolName}
             </h1>
-
-            {/* Address & Meta details */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3 text-xs pt-1">
-              <div className="flex items-start gap-2 text-slate-800 dark:text-slate-300">
-                <MapPin className="w-4 h-4 text-[#9d512d] dark:text-[#f59c73] shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-slate-600 dark:text-[#a99f91] block text-[10px] uppercase font-bold">સરનામું & જિલ્લો</span>
-                  <span className="text-slate-900 dark:text-slate-200">{school.address || `${school.district} જિલ્લો, ગુજરાત`}</span>
-                  {school.pincode && <span className="font-mono ml-1 font-semibold text-slate-900 dark:text-slate-200">({school.pincode})</span>}
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2 text-slate-800 dark:text-slate-300">
-                <UserCheck className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-slate-600 dark:text-[#a99f91] block text-[10px] uppercase font-bold">આચાર્યશ્રી</span>
-                  <span className="font-bold text-slate-950 dark:text-[#e4ded6]">{school.principalName || 'નોંધાયેલ નથી'}</span>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2 text-slate-800 dark:text-slate-300">
-                <Phone className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-slate-600 dark:text-[#a99f91] block text-[10px] uppercase font-bold">સંપર્ક / મોબાઈલ</span>
-                  {school.contactPhone || school.principalPhone || (school as any).contactNumber ? (
-                    <span className="font-mono text-slate-950 dark:text-[#e4ded6] font-bold">
-                      {school.contactPhone || school.principalPhone || (school as any).contactNumber}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('profile')}
-                      className="text-emerald-600 dark:text-emerald-400 hover:underline inline-flex items-center gap-1.5 font-medium cursor-pointer group"
-                      title="શાળા પ્રોફાઇલમાં સંપર્ક નંબર ઉમેરો"
-                    >
-                      <span className="text-slate-500 dark:text-slate-400">ઉપલબ્ધ નથી</span>
-                      <span className="text-[10px] px-2 py-0.5 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 rounded-full font-bold group-hover:bg-emerald-500/30">
-                        + ઉમેરો
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2 text-slate-800 dark:text-slate-300">
-                <Mail className="w-4 h-4 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-slate-600 dark:text-[#a99f91] block text-[10px] uppercase font-bold">સત્તાવાર ઈમેલ</span>
-                  {school.contactEmail || (school as any).email ? (
-                    <span className="font-mono text-slate-950 dark:text-[#e4ded6] font-semibold truncate block max-w-[200px]">
-                      {school.contactEmail || (school as any).email}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('profile')}
-                      className="text-purple-600 dark:text-purple-300 inline-flex items-center gap-1.5 font-medium hover:underline cursor-pointer group"
-                      title="શાળા પ્રોફાઇલમાં ઈમેલ ઉમેરો"
-                    >
-                      <span className="text-slate-500 dark:text-slate-400">ઉપલબ્ધ નથી</span>
-                      <span className="text-[10px] px-2 py-0.5 bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/40 rounded-full font-bold group-hover:bg-purple-500/30">
-                        + ઉમેરો
-                      </span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2 text-slate-800 dark:text-slate-300">
-                <BookOpen className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-slate-600 dark:text-[#a99f91] block text-[10px] uppercase font-bold">શિક્ષણ માધ્યમ & બોર્ડ</span>
-                  <span className="font-bold text-slate-950 dark:text-[#e4ded6]">ગુજરાતી માધ્યમ • GSEB</span>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-2 text-slate-800 dark:text-slate-300">
-                <Calendar className="w-4 h-4 text-[#9d512d] dark:text-[#f59c73] shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-slate-600 dark:text-[#a99f91] block text-[10px] uppercase font-bold">શૈક્ષણિક વર્ષ</span>
-                  <span className="font-bold text-[#9d512d] dark:text-[#f59c73] font-mono">
-                    {school.academicYear || '2026-27'}
-                  </span>
-                </div>
-              </div>
-            </div>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-[#a99f91] mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 tabular-nums">
+              {metaParts.map((part, idx) => (
+                <React.Fragment key={idx}>
+                  {idx > 0 && <span aria-hidden="true">·</span>}
+                  <span>{part}</span>
+                </React.Fragment>
+              ))}
+            </p>
           </div>
 
-          {/* Quick Action Button for School Profile */}
-          <div className="flex sm:flex-col gap-2 shrink-0">
-            <button
-              onClick={() => onNavigate('profile')}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl glass-card hover:border-[#9d512d]/60 text-xs font-bold text-stone-800 dark:text-[#e4ded6] hover:text-[#9d512d] dark:hover:text-white transition-all cursor-pointer shadow"
-            >
-              <Edit3 className="w-3.5 h-3.5 text-[#9d512d] dark:text-[#f59c73]" />
-              <span>પ્રોફાઇલ સંપાદન</span>
-            </button>
-            <div className="glass-card px-3.5 py-2 rounded-2xl flex items-center gap-2.5 border border-stone-200 dark:border-white/10 hidden sm:flex">
-              <VidyalayamLogo size={28} />
-              <div>
-                <span className="text-[10px] uppercase text-stone-500 dark:text-[#a99f91] block font-semibold">સિસ્ટમ આવૃત્તિ</span>
-                <span className="text-xs font-bold text-[#9d512d] dark:text-[#f59c73]">Vidyalayam {getAppVersion()}</span>
-              </div>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('profile')}
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 dark:border-white/15 bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 text-xs font-semibold text-slate-700 dark:text-[#e4ded6] transition-colors cursor-pointer shrink-0 self-start sm:self-center"
+          >
+            <Edit3 className="w-3.5 h-3.5 text-[#C45A2D] dark:text-[#f59c73]" />
+            <span>પ્રોફાઇલ</span>
+          </button>
         </div>
 
-        {/* =========================================================================
-            UNIVERSAL STUDENT SEARCH (યુનિવર્સલ વિદ્યાર્થી શોધ)
-            Placed under profile info and above/around vidyarthi sankhya
-            ========================================================================= */}
-        <div className="mt-6 pt-6 border-t border-[#E2E8F0] dark:border-white/10">
+        <div className="mt-4 pt-4 border-t border-slate-100 dark:border-white/10">
           <UniversalStudentSearch
             students={students}
             school={school}
@@ -547,563 +472,222 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             onStudentUpdated={onStudentUpdated}
           />
         </div>
-
-        {/* =========================================================================
-            DETAILED STATISTICAL STRIP (વિદ્યાર્થી સંખ્યા, સ્ટાફ સંખ્યા વગેરે)
-            ========================================================================= */}
-        <div className="mt-5 pt-5 sm:mt-6 sm:pt-6 border-t border-[#E2E8F0] dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {/* Card 1: વિદ્યાર્થી સંખ્યા */}
-          <div className="glass-card rounded-2xl border border-[#E2E8F0] dark:border-white/10 p-4 shadow flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 dark:text-[#a99f91] uppercase tracking-wider">
-                  વિદ્યાર્થી સંખ્યા
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                  <Users className="w-4 h-4" />
-                </div>
-              </div>
-
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-3xl font-black text-slate-950 dark:text-[#e4ded6] font-mono">{students.length}</span>
-                <span className="text-xs text-slate-700 dark:text-[#a99f91] font-semibold">કુલ વિદ્યાર્થીઓ</span>
-              </div>
-
-              {/* Standard breakdown */}
-              <div className="mt-3 grid grid-cols-4 gap-1 text-center text-[10px] font-mono">
-                <div className="p-1 rounded bg-slate-100 border border-slate-200 dark:bg-white/5 dark:border-white/10">
-                  <div className="text-slate-600 dark:text-[#a99f91] font-bold">ધો.૯</div>
-                  <div className="font-bold text-slate-950 dark:text-[#e4ded6]">{std9Count}</div>
-                </div>
-                <div className="p-1 rounded bg-slate-100 border border-slate-200 dark:bg-white/5 dark:border-white/10">
-                  <div className="text-slate-600 dark:text-[#a99f91] font-bold">ધો.૧૦</div>
-                  <div className="font-bold text-slate-950 dark:text-[#e4ded6]">{std10Count}</div>
-                </div>
-                <div className="p-1 rounded bg-slate-100 border border-slate-200 dark:bg-white/5 dark:border-white/10">
-                  <div className="text-slate-600 dark:text-[#a99f91] font-bold">ધો.૧૧</div>
-                  <div className="font-bold text-slate-950 dark:text-[#e4ded6]">{std11Count}</div>
-                </div>
-                <div className="p-1 rounded bg-slate-100 border border-slate-200 dark:bg-white/5 dark:border-white/10">
-                  <div className="text-slate-600 dark:text-[#a99f91] font-bold">ધો.૧૨</div>
-                  <div className="font-bold text-slate-950 dark:text-[#e4ded6]">{std12Count}</div>
-                </div>
-              </div>
-
-              {/* Gender ratio */}
-              <div className="mt-2 text-[11px] text-slate-700 dark:text-slate-300 flex items-center justify-between px-1">
-                <span>કુમાર: <strong className="text-blue-700 dark:text-blue-400 font-bold">{boysCount}</strong></span>
-                <span>કન્યા: <strong className="text-rose-700 dark:text-rose-400 font-bold">{girlsCount}</strong></span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => onNavigate('students')}
-              className="mt-3 pt-2 border-t border-slate-200 dark:border-white/5 text-xs text-[#9d512d] dark:text-[#f59c73] hover:underline font-bold flex items-center justify-between cursor-pointer"
-            >
-              <span>વિદ્યાર્થીઓ જુઓ</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Card 2: સ્ટાફ સંખ્યા */}
-          <div className="glass-card rounded-2xl border border-slate-200 dark:border-white/10 p-4 shadow flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 dark:text-[#a99f91] uppercase tracking-wider">
-                  સ્ટાફ સંખ્યા
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-500 flex items-center justify-center">
-                  <UserCheck className="w-4 h-4" />
-                </div>
-              </div>
-
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-3xl font-black text-slate-950 dark:text-[#e4ded6] font-mono">{staffList.length}</span>
-                <span className="text-xs text-slate-700 dark:text-[#a99f91] font-semibold">કુલ સ્ટાફ</span>
-              </div>
-
-              <div className="mt-3 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between p-1.5 rounded bg-slate-100 border border-slate-200 dark:bg-white/5 dark:border-white/10">
-                  <span className="text-slate-700 dark:text-[#a99f91] font-medium">શૈક્ષણિક સ્ટાફ (શિક્ષકો):</span>
-                  <span className="font-bold font-mono text-slate-950 dark:text-[#e4ded6]">{teachingStaffCount}</span>
-                </div>
-                <div className="flex items-center justify-between p-1.5 rounded bg-slate-100 border border-slate-200 dark:bg-white/5 dark:border-white/10">
-                  <span className="text-slate-700 dark:text-[#a99f91] font-medium">બિન-શૈક્ષણિક સ્ટાફ:</span>
-                  <span className="font-bold font-mono text-slate-950 dark:text-[#e4ded6]">{nonTeachingStaffCount}</span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={() => onNavigate('staff')}
-              className="mt-3 pt-2 border-t border-slate-200 dark:border-white/5 text-xs text-[#9d512d] dark:text-[#f59c73] hover:underline font-bold flex items-center justify-between cursor-pointer"
-            >
-              <span>સ્ટાફ મેનેજર ખોલો</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Card 3: પરીક્ષાઓ અને ગુણ */}
-          <div className="glass-card rounded-2xl border border-slate-200 dark:border-white/10 p-4 shadow flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 dark:text-[#a99f91] uppercase tracking-wider">
-                  પરીક્ષા & ગુણ સ્થિતિ
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-500 flex items-center justify-center">
-                  <Award className="w-4 h-4" />
-                </div>
-              </div>
-
-              <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-3xl font-black text-slate-950 dark:text-[#e4ded6] font-mono">{marks.length}</span>
-                <span className="text-xs text-slate-700 dark:text-[#a99f91] font-semibold">કુલ ગુણ રેકોર્ડ્સ</span>
-              </div>
-
-              <div className="mt-3 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between p-1.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/20">
-                  <span className="font-medium">એકમ કસોટી – ૧:</span>
-                  <span className="font-bold font-mono">{ekamKasotiCount}</span>
-                </div>
-                <div className="flex items-center justify-between p-1.5 rounded bg-blue-50 text-blue-900 border border-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:border-blue-500/20">
-                  <span className="font-medium">સત્રાંત / વાર્ષિક:</span>
-                  <span className="font-bold font-mono">{termExamsCount}</span>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={() => onNavigate('exams')}
-              className="mt-3 pt-2 border-t border-slate-200 dark:border-white/5 text-xs text-[#9d512d] dark:text-[#f59c73] hover:underline font-bold flex items-center justify-between cursor-pointer"
-            >
-              <span>પરીક્ષાઓ કેન્દ્ર ખોલો</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Card 4: પરિણામ અને સુરક્ષા */}
-          <div className="glass-card rounded-2xl border border-slate-200 dark:border-white/10 p-4 shadow flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 dark:text-[#a99f91] uppercase tracking-wider">
-                  પરિણામ & સુરક્ષા
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-600 dark:text-teal-400 flex items-center justify-center">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-              </div>
-
-              <div className="mt-2 text-sm font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
-                <CheckCircle className="w-4 h-4" />
-                <span>GSEB Excel Source of Truth</span>
-              </div>
-
-              <div className="mt-2 text-xs text-stone-700 dark:text-slate-300 leading-relaxed">
-                સિદ્ધિ ગુણ (<span className="text-[#9d512d] dark:text-[#f59c73] font-bold">#</span>) અને કૃપા ગુણ (<span className="text-amber-600 dark:text-amber-400 font-bold">*</span>) ની ગણતરી સાથે વાર્ષિક પરિણામ તૈયાર.
-              </div>
-
-              <div className="mt-2 text-[11px] text-teal-700 dark:text-teal-300 flex items-center gap-1">
-                <span>Cloud Firestore: ૧૦૦% આઇસોલેટેડ</span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => onNavigate('results')}
-              className="mt-3 pt-2 border-t border-stone-200 dark:border-white/5 text-xs text-[#9d512d] dark:text-[#f59c73] hover:underline font-bold flex items-center justify-between cursor-pointer"
-            >
-              <span>પરિણામ પત્રક જુઓ</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
       </section>
 
-      {/* =========================================================================
-          TODAY'S & UPCOMING BIRTHDAYS CELEBRATION BANNER
-          ========================================================================= */}
-      {todayBirthdays.length > 0 ? (
-        <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl border-2 border-pink-400/40 dark:border-pink-500/30 bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 dark:from-[#24131b] dark:via-[#1c1219] dark:to-[#1e1511] p-5 sm:p-6 shadow-xl">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-5 relative z-10">
-            <div className="flex items-center gap-4 text-center md:text-left">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-pink-500 to-rose-400 text-white flex items-center justify-center shrink-0 shadow-lg shadow-pink-500/30 animate-bounce">
-                <Cake className="w-8 h-8" />
-              </div>
-              <div className="space-y-1">
-                <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
-                  <span className="px-3 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-pink-500 text-white shadow-xs">
-                    🎉 આજના જન્મદિવસ (Today's Birthday)
-                  </span>
-                  <span className="text-xs font-bold text-pink-800 dark:text-pink-300">
-                    {todayBirthdays.length} સભ્યો
-                  </span>
-                </div>
-                <h3 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                  આજે {todayBirthdays.map((p) => p.name).slice(0, 3).join(', ')}{todayBirthdays.length > 3 ? ` અને અન્ય ${todayBirthdays.length - 3}` : ''} નો જન્મદિવસ છે!
-                </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
-                  શાળા તરફથી સુંદર શુભેચ્છા કાર્ડ ઓટોમેટિક તૈયાર થઈ ગયું છે. કાર્ડ ડાઉનલોડ કરો અને વોટ્સએપ ગ્રૂપમાં શેર કરો.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="flex -space-x-3 overflow-hidden p-1">
-                {todayBirthdays.slice(0, 4).map((p) => (
-                  <div key={p.id} className="inline-block h-11 w-11 rounded-full ring-2 ring-white dark:ring-slate-900 overflow-hidden bg-rose-200">
-                    {p.customPhotoUrl || p.photoUrl ? (
-                      <img src={p.customPhotoUrl || p.photoUrl} alt={p.name} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="h-full w-full flex items-center justify-center text-rose-800 font-bold text-xs">
-                        {p.name.charAt(0)}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('birthdays')}
-                className="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-pink-600 to-rose-500 hover:from-pink-500 hover:to-rose-400 text-white text-xs font-extrabold flex items-center gap-2 shadow-lg shadow-pink-500/25 active:scale-95 transition-all cursor-pointer"
-              >
-                <span>બર્થડે કાર્ડ જુઓ & શેર કરો</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
+      {/* 2. Quick Stats Row */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <button
+          type="button"
+          onClick={() => onNavigate('students')}
+          className="text-left bg-white dark:bg-[#121921] rounded-2xl border border-slate-200 dark:border-white/10 p-4 hover:border-[#C45A2D]/40 transition-colors cursor-pointer"
+        >
+          <div className="text-xs font-medium text-slate-500 dark:text-[#a99f91]">વિદ્યાર્થીઓ</div>
+          <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+            {students.length}
           </div>
-        </section>
-      ) : upcomingBirthdays.length > 0 ? (
-        <div className="rounded-2xl border border-pink-200/60 dark:border-pink-500/20 bg-pink-50/50 dark:bg-pink-950/20 px-4 py-3 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-2.5 text-slate-800 dark:text-slate-200">
-            <Cake className="w-4 h-4 text-pink-500" />
-            <span>
-              <strong>આગામી ૫ દિવસમાં જન્મદિવસ:</strong>{' '}
-              {upcomingBirthdays.slice(0, 3).map((p) => `${p.name} (${p.relativeLabel})`).join(', ')}
+          <div className="text-[11px] text-slate-500 dark:text-[#a99f91] mt-1.5 tabular-nums truncate">
+            ૯:{stats.std9} · ૧૦:{stats.std10} · ૧૧:{stats.std11} · ૧૨:{stats.std12}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('staff')}
+          className="text-left bg-white dark:bg-[#121921] rounded-2xl border border-slate-200 dark:border-white/10 p-4 hover:border-[#C45A2D]/40 transition-colors cursor-pointer"
+        >
+          <div className="text-xs font-medium text-slate-500 dark:text-[#a99f91]">સ્ટાફ</div>
+          <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+            {staffList.length}
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-[#a99f91] mt-1.5 tabular-nums truncate">
+            શૈક્ષણિક:{stats.teaching} · અન્ય:{stats.nonTeaching}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('results')}
+          className="text-left bg-white dark:bg-[#121921] rounded-2xl border border-slate-200 dark:border-white/10 p-4 hover:border-[#C45A2D]/40 transition-colors cursor-pointer"
+        >
+          <div className="text-xs font-medium text-slate-500 dark:text-[#a99f91]">ગુણ રેકોર્ડ્સ</div>
+          <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+            {marks.length}
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-[#a99f91] mt-1.5 tabular-nums truncate">
+            એકમ:{stats.ekam} · સત્રાંત:{stats.term}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('birthdays')}
+          className="text-left bg-white dark:bg-[#121921] rounded-2xl border border-slate-200 dark:border-white/10 p-4 hover:border-pink-400/50 transition-colors cursor-pointer"
+        >
+          <div className="text-xs font-medium text-slate-500 dark:text-[#a99f91]">જન્મદિવસ</div>
+          <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+            {todayBirthdays.length}
+          </div>
+          <div className="text-[11px] text-slate-500 dark:text-[#a99f91] mt-1.5 truncate">
+            {todayBirthdays.length > 0 ? 'આજે શુભેચ્છા મોકલો' : upcomingBirthdays.length > 0 ? `આગામી ${upcomingBirthdays.length}` : 'શુભેચ્છા કાર્ડ'}
+          </div>
+        </button>
+      </section>
+
+      {/* 3. Compact Birthday Strip (only if relevant) */}
+      {(todayBirthdays.length > 0 || upcomingBirthdays.length > 0) && (
+        <section className="rounded-2xl border border-pink-200 dark:border-pink-500/25 bg-pink-50/70 dark:bg-pink-950/20 px-4 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+            <Cake className="w-4 h-4 text-pink-600 dark:text-pink-400 shrink-0" />
+            <span className="truncate">
+              {todayBirthdays.length > 0 ? (
+                <>
+                  <strong>આજે જન્મદિવસ:</strong>{' '}
+                  {todayBirthdays.map((p) => p.name).slice(0, 3).join(', ')}
+                  {todayBirthdays.length > 3 ? ` +${todayBirthdays.length - 3}` : ''}
+                </>
+              ) : (
+                <>
+                  <strong>આગામી જન્મદિવસ:</strong>{' '}
+                  {upcomingBirthdays.slice(0, 3).map((p) => `${p.name} (${p.relativeLabel})`).join(', ')}
+                </>
+              )}
             </span>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('birthdays')}
-            className="text-pink-600 dark:text-pink-400 hover:underline font-bold flex items-center gap-1 cursor-pointer shrink-0"
+            className="text-xs font-semibold text-pink-700 dark:text-pink-300 hover:underline whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1"
           >
-            <span>યાદી જુઓ</span>
+            <span>કાર્ડ જુઓ</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
-        </div>
-      ) : null}
+        </section>
+      )}
 
-      {/* =========================================================================
-          DAILY KNOWLEDGE & NEWS WIDGET (દૈનિક શાળા સમાચાર અને સામાન્ય જ્ઞાન)
-          ========================================================================= */}
-      <section className="glass-panel rounded-2xl sm:rounded-3xl border border-[#E2E8F0] dark:border-white/10 p-5 sm:p-6 shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[#C45A2D]/10 dark:bg-[#9d512d]/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 relative z-10">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#FBE9DF] text-[#C45A2D] border border-[#C45A2D]/30 dark:bg-[#9d512d]/25 dark:text-[#f59c73] dark:border-[#9d512d]/40 flex items-center gap-1.5 shadow-xs">
-                <Flame className="w-3.5 h-3.5" />
-                દૈનિક શાળા જ્ઞાન અને સમાચાર
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 border border-[#E2E8F0] dark:bg-white/5 dark:text-[#e4ded6] dark:border-white/10 flex items-center gap-1">
-                <Clock className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                સમાચાર ૫:૦૦ AM • GK ૧:૦૦ PM
-              </span>
-            </div>
-
-            <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-[#e4ded6] tracking-tight flex items-center gap-2.5">
-              <Newspaper className="w-5 h-5 text-[#C45A2D] dark:text-[#f59c73]" />
-              <span>દૈનિક સમાચાર, પ્રશ્નોત્તરી, ૧૨ રોચક તથ્યો & અભિવ્યક્તિ</span>
-            </h2>
-
-            <p className="text-xs text-slate-600 dark:text-[#a99f91] max-w-2xl leading-relaxed">
-              કચ્છ-ગુજરાતના ૧૦ મુખ્ય સમાચાર, ૨૦ દૈનિક પ્રશ્નોત્તરી, ધો. ૯ થી ૧૨ના ૧૨ રોચક તથ્યો અને પ્રાર્થના સભા અભિવ્યક્તિ પ્રસ્તુતિ. દરરોજ નિયત સમયે આપોઆપ અપડેટ.
-            </p>
-
-            {/* Quick Toggles: Single central place for on/off controls */}
-            <div className="flex items-center gap-2.5 pt-1 flex-wrap text-xs">
-              <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 px-2.5 py-1 rounded-xl border border-stone-200 dark:border-white/10">
-                <span className="text-stone-700 dark:text-stone-300 font-semibold">સમાચાર:</span>
-                <button
-                  type="button"
-                  onClick={() => handleToggleNews(!newsEnabled)}
-                  className={`px-2 py-0.5 rounded-full font-bold flex items-center gap-1 border transition-all cursor-pointer ${
-                    newsEnabled
-                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40 shadow-xs'
-                      : 'bg-stone-200 text-stone-800 border-stone-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40'
-                  }`}
-                >
-                  {newsEnabled ? (
-                    <>
-                      <ToggleRight className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                      <span>ચાલુ</span>
-                    </>
-                  ) : (
-                    <>
-                      <ToggleLeft className="w-3.5 h-3.5 text-stone-600 dark:text-rose-400" />
-                      <span>બંધ</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 px-2.5 py-1 rounded-xl border border-stone-200 dark:border-white/10">
-                <span className="text-stone-700 dark:text-stone-300 font-semibold">પ્રશ્નોત્તરી:</span>
-                <button
-                  type="button"
-                  onClick={() => handleTogglePrashnotari(!prashnotariEnabled)}
-                  className={`px-2 py-0.5 rounded-full font-bold flex items-center gap-1 border transition-all cursor-pointer ${
-                    prashnotariEnabled
-                      ? 'bg-sky-100 text-sky-800 border-sky-300 dark:bg-sky-500/20 dark:text-sky-300 dark:border-sky-500/40 shadow-xs'
-                      : 'bg-stone-200 text-stone-800 border-stone-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40'
-                  }`}
-                >
-                  {prashnotariEnabled ? (
-                    <>
-                      <ToggleRight className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
-                      <span>ચાલુ</span>
-                    </>
-                  ) : (
-                    <>
-                      <ToggleLeft className="w-3.5 h-3.5 text-stone-600 dark:text-rose-400" />
-                      <span>બંધ</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 px-2.5 py-1 rounded-xl border border-stone-200 dark:border-white/10">
-                <span className="text-stone-700 dark:text-stone-300 font-semibold">જાણવા જેવું:</span>
-                <button
-                  type="button"
-                  onClick={() => handleToggleJanvaJevu(!janvaJevuEnabled)}
-                  className={`px-2 py-0.5 rounded-full font-bold flex items-center gap-1 border transition-all cursor-pointer ${
-                    janvaJevuEnabled
-                      ? 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40 shadow-xs'
-                      : 'bg-stone-200 text-stone-800 border-stone-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40'
-                  }`}
-                >
-                  {janvaJevuEnabled ? (
-                    <>
-                      <ToggleRight className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
-                      <span>ચાલુ</span>
-                    </>
-                  ) : (
-                    <>
-                      <ToggleLeft className="w-3.5 h-3.5 text-stone-600 dark:text-rose-400" />
-                      <span>બંધ</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 px-2.5 py-1 rounded-xl border border-stone-200 dark:border-white/10">
-                <span className="text-stone-700 dark:text-stone-300 font-semibold">અભિવ્યક્તિ:</span>
-                <button
-                  type="button"
-                  onClick={() => handleToggleAbhivyakti(!abhivyaktiEnabled)}
-                  className={`px-2 py-0.5 rounded-full font-bold flex items-center gap-1 border transition-all cursor-pointer ${
-                    abhivyaktiEnabled
-                      ? 'bg-purple-100 text-purple-900 border-purple-300 dark:bg-purple-500/20 dark:text-purple-300 dark:border-purple-500/40 shadow-xs'
-                      : 'bg-stone-200 text-stone-800 border-stone-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40'
-                  }`}
-                >
-                  {abhivyaktiEnabled ? (
-                    <>
-                      <ToggleRight className="w-3.5 h-3.5 text-purple-700 dark:text-purple-400" />
-                      <span>ચાલુ</span>
-                    </>
-                  ) : (
-                    <>
-                      <ToggleLeft className="w-3.5 h-3.5 text-stone-600 dark:text-rose-400" />
-                      <span>બંધ</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 px-2.5 py-1 rounded-xl border border-stone-200 dark:border-white/10">
-                <span className="text-stone-700 dark:text-stone-300 font-semibold">સુવિચાર:</span>
-                <button
-                  type="button"
-                  onClick={() => handleToggleSuvichar(!suvicharEnabled)}
-                  className={`px-2 py-0.5 rounded-full font-bold flex items-center gap-1 border transition-all cursor-pointer ${
-                    suvicharEnabled
-                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-500/20 dark:text-emerald-300 dark:border-emerald-500/40 shadow-xs'
-                      : 'bg-stone-200 text-stone-800 border-stone-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40'
-                  }`}
-                >
-                  {suvicharEnabled ? (
-                    <>
-                      <ToggleRight className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
-                      <span>ચાલુ</span>
-                    </>
-                  ) : (
-                    <>
-                      <ToggleLeft className="w-3.5 h-3.5 text-stone-600 dark:text-rose-400" />
-                      <span>બંધ</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 px-2.5 py-1 rounded-xl border border-stone-200 dark:border-white/10">
-                <span className="text-stone-700 dark:text-stone-300 font-semibold">પ્રેઝન્ટેશન:</span>
-                <button
-                  type="button"
-                  onClick={() => handleTogglePresentation(!presentationEnabled)}
-                  className={`px-2 py-0.5 rounded-full font-bold flex items-center gap-1 border transition-all cursor-pointer ${
-                    presentationEnabled
-                      ? 'bg-teal-100 text-teal-900 border-teal-300 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/40 shadow-xs'
-                      : 'bg-stone-200 text-stone-800 border-stone-300 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/40'
-                  }`}
-                  title="વિદ્યાર્થી પ્રેઝન્ટેશન & સ્ક્રિપ્ટ મોડ ચાલુ/બંધ કરો"
-                >
-                  {presentationEnabled ? (
-                    <>
-                      <ToggleRight className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                      <span>ચાલુ</span>
-                    </>
-                  ) : (
-                    <>
-                      <ToggleLeft className="w-3.5 h-3.5 text-stone-600 dark:text-rose-400" />
-                      <span>બંધ</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Action buttons to preview and print */}
-          <div className="flex flex-wrap sm:flex-row lg:flex-col gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setModalInitialTab('news');
-                setKnowledgeModalOpen(true);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-[#9d512d] hover:bg-[#b55f37] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-md"
-            >
-              <Newspaper className="w-3.5 h-3.5" />
-              <span>આજના ૧૫ સમાચાર</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setModalInitialTab('prashnotari');
-                setKnowledgeModalOpen(true);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-600/25 dark:hover:bg-sky-600/35 text-sky-900 dark:text-sky-200 border border-sky-300 dark:border-sky-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
-            >
-              <HelpCircle className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-              <span>આજની પ્રશ્નોત્તરી (૨૦ Q&A)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setModalInitialTab('janva_jevu');
-                setKnowledgeModalOpen(true);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-600/25 dark:hover:bg-amber-600/35 text-amber-950 dark:text-amber-200 border border-amber-300 dark:border-amber-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
-            >
-              <Lightbulb className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span>આજનું જાણવા જેવું (૧૨ Facts)</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setModalInitialTab('abhivyakti');
-                setKnowledgeModalOpen(true);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-600/25 dark:hover:bg-purple-600/35 text-purple-950 dark:text-purple-200 border border-purple-300 dark:border-purple-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-              <span>અભિવ્યક્તિ & AI સહાયક</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setModalInitialTab('suvichar');
-                setKnowledgeModalOpen(true);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-600/20 dark:hover:bg-emerald-600/30 text-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>આજનો સુવિચાર</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setModalInitialTab('presentation');
-                setKnowledgeModalOpen(true);
-              }}
-              className="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-600/20 dark:hover:bg-teal-600/30 text-teal-950 dark:text-teal-300 border border-teal-300 dark:border-teal-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm"
-            >
-              <Presentation className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" />
-              <span>🎤 વિદ્યાર્થી પ્રેઝન્ટેશન & સ્ક્રિપ્ટ</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          MODULES SECTION: બધા મોડ્યુલ્સ (All School Modules)
-          ========================================================================= */}
+      {/* 4. Categorized Features */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-stone-900 dark:text-[#e4ded6] tracking-tight">
-              શાળા વ્યવસ્થાપન મોડ્યુલ્સ (School Modules)
-            </h2>
-            <p className="text-xs text-stone-600 dark:text-[#a99f91] mt-0.5">
-              તમામ દૈનિક અને શૈક્ષણિક કામગીરી માટે સુવ્યવસ્થિત મોડ્યુલ્સ
-            </p>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#e4ded6]">
+            સુવિધાઓ
+          </h2>
+
+          {/* Segmented Category Filter */}
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-white/5 overflow-x-auto no-scrollbar">
+            {filterTabs.map((tab) => {
+              const active = selectedCategory === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-white dark:bg-[#9d512d] text-slate-900 dark:text-white shadow-xs font-semibold'
+                      : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
-          <span className="text-xs font-semibold text-[#9d512d] dark:text-[#f59c73] hidden sm:inline">
-            Created by NR Chad
-          </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
-          {modules.map((mod) => (
-            <div
-              key={mod.id}
-              onClick={() => onNavigate(mod.id)}
-              className={`glass-panel rounded-3xl border border-[#E2E8F0] dark:border-white/10 p-5 shadow-lg flex flex-col justify-between cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:border-[#C45A2D]/40 ${mod.color}`}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3 mb-3">
-                  <div className="p-3 rounded-2xl bg-slate-100 dark:bg-white/5 border border-[#E2E8F0] dark:border-white/10">
-                    {mod.icon}
-                  </div>
-                  <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/5 border border-[#E2E8F0] dark:border-white/10 text-[#C45A2D] dark:text-[#f59c73]">
-                    {mod.badge}
-                  </span>
-                </div>
-
-                <h3 className="text-base font-bold text-slate-900 dark:text-[#e4ded6] mb-1.5">
-                  {mod.title}
+        <div className="space-y-6">
+          {visibleCategories.map((category) => (
+            <div key={category.id} className="space-y-2.5">
+              {selectedCategory === 'all' && (
+                <h3 className="text-xs font-semibold text-slate-500 dark:text-[#a99f91] px-0.5">
+                  {category.label}
                 </h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  {mod.desc}
-                </p>
-              </div>
-
-              <div className="mt-5 pt-3 border-t border-[#E2E8F0] dark:border-white/5 flex items-center justify-between text-xs font-bold text-[#C45A2D] dark:text-[#f59c73]">
-                <span>{mod.actionText}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {category.items.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onNavigate(item.id)}
+                    className="group text-left bg-white dark:bg-[#121921] rounded-2xl border border-slate-200 dark:border-white/10 p-4 hover:border-[#C45A2D]/50 dark:hover:border-[#f59c73]/40 transition-colors cursor-pointer flex items-center gap-3.5"
+                  >
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${item.iconBg}`}>
+                      {item.icon}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-slate-900 dark:text-[#e4ded6] truncate">
+                          {item.title}
+                        </span>
+                        {item.meta && (
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-[#a99f91] tabular-nums shrink-0">
+                            {item.meta}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-slate-500 dark:text-[#a99f91] truncate mt-0.5">
+                        {item.subtitle}
+                      </div>
+                    </div>
+                  </button>
+                ))}
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Daily Knowledge & News Modal for School Assembly / Preview */}
+      {/* 5. Compact Daily Assembly Section */}
+      <section className="bg-white dark:bg-[#121921] rounded-2xl border border-slate-200 dark:border-white/10 p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#e4ded6]">
+            દૈનિક પ્રવૃત્તિઓ
+          </h2>
+          <button
+            type="button"
+            onClick={() => setShowDailySettings((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-[#a99f91] hover:bg-slate-100 dark:hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>{showDailySettings ? 'બંધ કરો' : 'ચાલુ/બંધ'}</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {dailyActions.map((act) => (
+            <div key={act.tab} className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setModalInitialTab(act.tab);
+                  setKnowledgeModalOpen(true);
+                }}
+                className={`w-full px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                  act.enabled
+                    ? 'border-slate-200 dark:border-white/10 bg-slate-50 hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 text-slate-800 dark:text-[#e4ded6]'
+                    : 'border-dashed border-slate-200 dark:border-white/10 bg-transparent text-slate-400 dark:text-slate-500'
+                }`}
+              >
+                <span className={act.enabled ? act.color : 'opacity-50'}>{act.icon}</span>
+                <span className="truncate">{act.label}</span>
+              </button>
+
+              {showDailySettings && (
+                <button
+                  type="button"
+                  onClick={() => updateDailyToggle(act.field, !act.enabled)}
+                  className={`py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                    act.enabled
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : 'bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-slate-400'
+                  }`}
+                >
+                  {act.enabled ? 'ચાલુ' : 'બંધ'}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
       <DailyKnowledgeModal
         school={{ ...school, dailyPresentationEnabled: presentationEnabled }}
         isOpen={knowledgeModalOpen}

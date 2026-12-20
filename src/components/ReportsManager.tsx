@@ -349,92 +349,94 @@ export const ReportsManager: React.FC<ReportsManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl glass-card text-xs font-bold text-slate-700 dark:text-[#e4ded6] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer active:scale-95"
-          title="પાછળના મેનુ પર જાઓ (Go Back)"
-        >
-          <ArrowLeft className="w-4 h-4 text-[#9d512d] dark:text-[#f59c73]" />
-          <span>પાછળ જાઓ (Go Back)</span>
-        </button>
-
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           <button
-            onClick={handlePrintSummary}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#9d512d] hover:bg-[#b55e34] text-white text-xs font-bold shadow-lg transition-all cursor-pointer"
+            onClick={onBack}
+            className="p-2 rounded-xl glass-card text-slate-700 dark:text-[#e4ded6] hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer active:scale-95"
+            title="પાછળ જાઓ"
           >
-            <Printer className="w-3.5 h-3.5" />
-            <span>A4 સામાન્ય અહેવાલ પ્રિન્ટ (Print Summary)</span>
+            <ArrowLeft className="w-4 h-4 text-[#9d512d] dark:text-[#f59c73]" />
           </button>
+          <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">
+            અહેવાલ & PDF
+          </h1>
         </div>
+
+        <button
+          onClick={handlePrintSummary}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#9d512d] hover:bg-[#b55e34] text-white text-xs font-bold shadow-sm transition-all cursor-pointer"
+        >
+          <Printer className="w-3.5 h-3.5" />
+          <span>સામાન્ય અહેવાલ પ્રિન્ટ</span>
+        </button>
       </div>
 
       {/* Report Module Navigation Tabs */}
-      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10">
+      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 overflow-x-auto scrollbar-none">
         <button
           type="button"
           onClick={() => setActiveReportTab('students_pdf')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeReportTab === 'students_pdf'
-              ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-950/40'
-              : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/5'
+              ? 'bg-[#9d512d] text-white shadow-xs'
+              : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
           }`}
         >
-          <Users className="w-4 h-4" />
-          <span>૧. વિદ્યાર્થી યાદી PDF (Selectable Columns)</span>
+          <Users className="w-3.5 h-3.5" />
+          <span>વિદ્યાર્થી PDF</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveReportTab('staff_pdf')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeReportTab === 'staff_pdf'
-              ? 'bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-lg shadow-amber-950/40'
-              : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/5'
+              ? 'bg-[#9d512d] text-white shadow-xs'
+              : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
           }`}
         >
-          <UserCheck className="w-4 h-4" />
-          <span>૨. શાળા સ્ટાફ પત્રક PDF (Staff Patrak)</span>
+          <UserCheck className="w-3.5 h-3.5" />
+          <span>સ્ટાફ પત્રક PDF</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveReportTab('stats_pdf')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeReportTab === 'stats_pdf'
-              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-950/40'
-              : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/5'
+              ? 'bg-[#9d512d] text-white shadow-xs'
+              : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
           }`}
         >
-          <PieChart className="w-4 h-4" />
-          <span>૩. ધોરણવાર-જાતિવાર સંખ્યા પત્રક (Strength PDF)</span>
+          <PieChart className="w-3.5 h-3.5" />
+          <span>સંખ્યા પત્રક PDF</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveReportTab('overview')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeReportTab === 'overview'
-              ? 'bg-[#9d512d] text-white shadow-lg'
-              : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/5'
+              ? 'bg-[#9d512d] text-white shadow-xs'
+              : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
           }`}
         >
-          <BarChart3 className="w-4 h-4" />
-          <span>શાળા આંકડાકીય વિહંગાવલોકન (Analytics)</span>
+          <BarChart3 className="w-3.5 h-3.5" />
+          <span>આંકડાકીય ઝાંખી</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveReportTab('excel')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
             activeReportTab === 'excel'
-              ? 'bg-[#1e293b] text-[#f59c73] border border-[#f59c73]/30'
-              : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-white/5'
+              ? 'bg-[#9d512d] text-white shadow-xs'
+              : 'text-slate-600 dark:text-[#a99f91] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5'
           }`}
         >
-          <FileSpreadsheet className="w-4 h-4" />
-          <span>Excel ડાઉનલોડ હબ</span>
+          <FileSpreadsheet className="w-3.5 h-3.5" />
+          <span>Excel ડાઉનલોડ</span>
         </button>
       </div>
 

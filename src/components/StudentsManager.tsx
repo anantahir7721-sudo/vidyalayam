@@ -941,350 +941,246 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Header Card */}
-      <div className="glass-card border border-slate-200 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-xl">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             {onBack && (
               <button
                 type="button"
                 onClick={onBack}
-                className="p-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-[#C45A2D] dark:text-[#f59c73] border border-slate-200 dark:border-white/10 transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 mt-1"
-                title="પાછળના મેનુ પર જાઓ (Go Back)"
+                className="p-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/20 text-[#C45A2D] dark:text-[#f59c73] border border-slate-200 dark:border-white/10 transition-all cursor-pointer active:scale-95 shrink-0"
+                title="પાછળ જાઓ"
               >
-                <ArrowLeft className="w-5 h-5 text-terracotta" />
+                <ArrowLeft className="w-4 h-4 text-terracotta" />
               </button>
             )}
-            <div>
-              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/80 inline-flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 animate-pulse"></span>
-                  વિદ્યાર્થી માસ્ટર ઇન્ફોર્મેશન સિસ્ટમ
-                </span>
-                <span className="text-xs text-slate-600 dark:text-slate-400 font-mono">
-                  DISE: {school.diseCode || 'N/A'}
-                </span>
-              </div>
-              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-                <Users className="w-6 h-6 text-terracotta shrink-0" />
-                <span>વિદ્યાર્થી સંચાલન (Student Master Management)</span>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2 leading-tight">
+                <Users className="w-5 h-5 text-terracotta shrink-0" />
+                <span className="truncate">વિદ્યાર્થી સંચાલન</span>
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">({counts.total})</span>
               </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
-                સંપૂર્ણ મૂળભૂત વિગતો, G.R. નંબર, ફોટો, Excel આયાત/નિકાસ તથા ડિજિટલ આઈડી કાર્ડ જનરેશન
-              </p>
+              {school.diseCode && (
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">
+                  DISE: {school.diseCode}
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Action buttons */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            {/* Mobile Action Bar (< sm screens) */}
-            <div className="flex sm:hidden items-center gap-2 w-full">
-              <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-terracotta hover:bg-terracotta-hover text-white rounded-xl text-xs font-bold shadow-md shadow-terracotta/25 transition-all min-h-[44px] cursor-pointer"
-                title="નવો વિદ્યાર્થી ઉમેરો"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>+ નવો ઉમેરો</span>
-              </button>
+          {/* Unified Clean Action Bar (Mobile & Desktop) */}
+          <div className="flex items-center gap-2 relative w-full sm:w-auto">
+            <button
+              onClick={() => setIsAddModalOpen(true)}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-terracotta hover:bg-terracotta-hover text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all min-h-[42px] cursor-pointer"
+              title="નવો વિદ્યાર્થી ઉમેરો"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span>નવો ઉમેરો</span>
+            </button>
 
+            {/* Categorized Tools Popover */}
+            <div className="relative">
               <button
                 type="button"
                 onClick={() => setMobileToolsOpen((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold border transition-all min-h-[44px] cursor-pointer shadow-xs ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all min-h-[42px] cursor-pointer ${
                   mobileToolsOpen
                     ? 'bg-[#9d512d] text-white border-transparent'
-                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
                 }`}
-                title="આયાત, નિકાસ અને ટેમ્પ્લેટ્સ સાધનો"
+                title="આયાત, નિકાસ, ફોટો ZIP અને ટેમ્પ્લેટ્સ"
               >
-                <FileSpreadsheet className="w-4 h-4 text-amber-400" />
+                <FileSpreadsheet className="w-4 h-4 shrink-0" />
                 <span>સાધનો</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${mobileToolsOpen ? 'rotate-180' : ''}`} />
               </button>
 
-              <button
-                type="button"
-                onClick={() => setViewLayout((prev) => (isCardView ? 'table' : 'cards'))}
-                className="p-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white dark:border-slate-700 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
-                title={isCardView ? 'કોષ્ટક વ્યુમાં બદલો' : 'કાર્ડ વ્યુમાં બદલો'}
-              >
-                {isCardView ? <List className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}
-              </button>
+              {mobileToolsOpen && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setMobileToolsOpen(false)}
+                    aria-hidden="true"
+                  />
+                  <div className="absolute right-0 mt-2 w-72 z-40 p-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-1">
+                    <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
+                      આયાત & નિકાસ
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileToolsOpen(false);
+                        setIsDualImportModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 text-xs font-semibold text-left cursor-pointer"
+                    >
+                      <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span>દ્વિ-ફાઇલ આયાત (CTS + UDISE+)</span>
+                    </button>
+
+                    <label className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer">
+                      {isParsingExcel ? (
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      ) : (
+                        <Upload className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      )}
+                      <span>એક ફાઇલ આયાત (Excel)</span>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".xlsx,.xls"
+                        className="hidden"
+                        disabled={isParsingExcel}
+                        onChange={(e) => {
+                          setMobileToolsOpen(false);
+                          if (e.target.files?.[0]) {
+                            handleExcelFileSelected(e.target.files[0]);
+                          }
+                        }}
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileToolsOpen(false);
+                        exportStudentsExcel(students, school.schoolName, school.diseCode);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold text-left cursor-pointer"
+                    >
+                      <FileSpreadsheet className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <span>Excel એક્સપોર્ટ</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileToolsOpen(false);
+                        setIsPhotoZipModalOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-indigo-800 dark:text-indigo-200 text-xs font-semibold text-left cursor-pointer"
+                    >
+                      <Camera className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      <span>ફોટો ZIP (100×120 px)</span>
+                    </button>
+
+                    {onOpenPromotionDropbox && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileToolsOpen(false);
+                          onOpenPromotionDropbox('promotion');
+                        }}
+                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold text-left cursor-pointer"
+                      >
+                        <ArrowRightLeft className="w-4 h-4 text-[#C45A2D] dark:text-[#f59c73] shrink-0" />
+                        <span>પ્રમોશન & ડ્રોપબોક્સ</span>
+                      </button>
+                    )}
+
+                    <div className="pt-1.5 mt-1 border-t border-slate-100 dark:border-slate-800">
+                      <div className="px-2.5 pb-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                        <Download className="w-3 h-3" />
+                        <span>Excel ટેમ્પ્લેટ ડાઉનલોડ</span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1.5 px-1.5 pb-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileToolsOpen(false);
+                            downloadCtsTemplate(school.diseCode, school.schoolName);
+                          }}
+                          className="py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-[11px] font-bold cursor-pointer"
+                        >
+                          CTS
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileToolsOpen(false);
+                            downloadUdisePlusTemplate(school.diseCode, school.schoolName);
+                          }}
+                          className="py-1.5 rounded-lg bg-cyan-50 hover:bg-cyan-100 dark:bg-cyan-950/50 dark:hover:bg-cyan-900/60 text-cyan-800 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800/60 text-[11px] font-bold cursor-pointer"
+                        >
+                          UDISE+
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMobileToolsOpen(false);
+                            downloadStudentTemplate(school.diseCode, school.schoolName);
+                          }}
+                          className="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-[11px] font-bold cursor-pointer"
+                        >
+                          સામાન્ય
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="pt-1 mt-1 border-t border-slate-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobileToolsOpen(false);
+                          if (selectedStudentIds.size > 0) {
+                            setDeleteAllScope('selected');
+                          } else if (
+                            selectedStandardFilter !== 'ALL' ||
+                            selectedSectionFilter !== 'ALL' ||
+                            selectedGenderFilter !== 'ALL' ||
+                            selectedBloodFilter !== 'ALL' ||
+                            searchQuery.trim()
+                          ) {
+                            setDeleteAllScope('filtered');
+                          } else {
+                            setDeleteAllScope('all');
+                          }
+                          setDeleteAllConfirmInput('');
+                          setIsDeleteAllModalOpen(true);
+                        }}
+                        disabled={students.length === 0}
+                        className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/60 text-red-600 dark:text-red-400 text-xs font-semibold text-left cursor-pointer disabled:opacity-40"
+                      >
+                        <Trash2 className="w-4 h-4 shrink-0" />
+                        <span>બધા વિદ્યાર્થી કાઢી નાખો</span>
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
-            {/* Mobile Dropdown Menu for Excel / Tools */}
-            {mobileToolsOpen && (
-              <div className="sm:hidden p-3 rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-xl space-y-2 animate-fadeIn w-full">
-                <div className="text-[11px] font-bold text-[#9d512d] dark:text-[#f59c73] uppercase tracking-wider px-1">
-                  એક્સેલ આયાત & નિકાસ સાધનો
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => {
-                      setMobileToolsOpen(false);
-                      setIsDualImportModalOpen(true);
-                    }}
-                    className="flex items-center gap-1.5 p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800/80 text-emerald-800 dark:text-emerald-300 text-xs font-bold text-left cursor-pointer"
-                  >
-                    <Sparkles className="w-4 h-4 text-amber-500 dark:text-amber-300 shrink-0" />
-                    <span>દ્વિ-ફાઇલ (CTS+UDISE)</span>
-                  </button>
-
-                  <label className="flex items-center gap-1.5 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
-                    <Upload className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span>એક ફાઇલ આયાત</span>
-                    <input
-                      type="file"
-                      accept=".xlsx,.xls"
-                      className="hidden"
-                      disabled={isParsingExcel}
-                      onChange={(e) => {
-                        setMobileToolsOpen(false);
-                        if (e.target.files?.[0]) {
-                          handleExcelFileSelected(e.target.files[0]);
-                        }
-                      }}
-                    />
-                  </label>
-
-                  <button
-                    onClick={() => {
-                      setMobileToolsOpen(false);
-                      exportStudentsExcel(students, school.schoolName, school.diseCode);
-                    }}
-                    className="flex items-center gap-1.5 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold text-left cursor-pointer"
-                  >
-                    <FileSpreadsheet className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                    <span>Excel એક્સપોર્ટ</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setMobileToolsOpen(false);
-                      setIsPhotoZipModalOpen(true);
-                    }}
-                    className="flex items-center gap-1.5 p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200 text-xs font-bold text-left cursor-pointer"
-                    title="ધોરણ વાઇઝ વિદ્યાર્થીઓના ફોટો ZIP માં ડાઉનલોડ કરો (100x120 px)"
-                  >
-                    <Camera className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                    <span>ફોટો ZIP (100×120)</span>
-                  </button>
-
-                  <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800 col-span-2 justify-between">
-                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-400 pl-1">ટેમ્પ્લેટ્સ:</span>
-                    <button
-                      onClick={() => downloadCtsTemplate(school.diseCode, school.schoolName)}
-                      className="px-2 py-1 bg-emerald-100 dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-transparent rounded text-[11px] font-bold"
-                    >
-                      CTS
-                    </button>
-                    <button
-                      onClick={() => downloadUdisePlusTemplate(school.diseCode, school.schoolName)}
-                      className="px-2 py-1 bg-cyan-100 dark:bg-slate-800 text-cyan-800 dark:text-cyan-300 border border-cyan-200 dark:border-transparent rounded text-[11px] font-bold"
-                    >
-                      UDISE+
-                    </button>
-                    <button
-                      onClick={() => downloadStudentTemplate(school.diseCode, school.schoolName)}
-                      className="px-2 py-1 bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-300 border border-slate-300 dark:border-transparent rounded text-[11px] font-bold"
-                    >
-                      સામાન્ય
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={() => {
-                      setMobileToolsOpen(false);
-                      if (selectedStudentIds.size > 0) {
-                        setDeleteAllScope('selected');
-                      } else if (
-                        selectedStandardFilter !== 'ALL' ||
-                        selectedSectionFilter !== 'ALL' ||
-                        selectedGenderFilter !== 'ALL' ||
-                        selectedBloodFilter !== 'ALL' ||
-                        searchQuery.trim()
-                      ) {
-                        setDeleteAllScope('filtered');
-                      } else {
-                        setDeleteAllScope('all');
-                      }
-                      setDeleteAllConfirmInput('');
-                      setIsDeleteAllModalOpen(true);
-                    }}
-                    disabled={students.length === 0}
-                    className="col-span-2 flex items-center justify-center gap-1.5 p-2 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-bold cursor-pointer disabled:opacity-40"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-red-500 dark:text-red-400" />
-                    <span>બધા વિદ્યાર્થી કાઢી નાખો</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Desktop Action Bar (>= sm screens) */}
-            <div className="hidden sm:flex items-center gap-2 flex-wrap">
-              {/* Primary 1: Add Student Button */}
-              <button
-                onClick={() => setIsAddModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-terracotta hover:bg-terracotta-hover text-white rounded-xl text-xs sm:text-sm font-bold shadow-md shadow-terracotta/25 transition-all min-h-[44px] cursor-pointer"
-                title="નવો વિદ્યાર્થી ઉમેરો"
-              >
-                <UserPlus className="w-4 h-4" />
-                <span>+ નવો ઉમેરો</span>
-              </button>
-
-              {/* Primary 2: Dual-File Smart Import Button (CTS + UDISE+) */}
-              <button
-                onClick={() => setIsDualImportModalOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md shadow-emerald-900/30 transition-all min-h-[44px] border border-emerald-400/40 cursor-pointer"
-                title="CTS અને UDISE+ એક્સેલ ફાઇલો મર્જ કરીને આયાત કરો"
-              >
-                <Sparkles className="w-4 h-4 text-amber-300" />
-                <span>દ્વિ-ફાઇલ આયાત (CTS + UDISE+)</span>
-              </button>
-
-              {/* Secondary 1: Single File Upload Excel */}
-              <label className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium transition-colors shadow-xs cursor-pointer min-h-[44px]">
-                {isParsingExcel ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Upload className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                )}
-                <span>એક ફાઇલ આયાત</span>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".xlsx,.xls"
-                  className="hidden"
-                  disabled={isParsingExcel}
-                  onChange={(e) => {
-                    if (e.target.files?.[0]) {
-                      handleExcelFileSelected(e.target.files[0]);
-                    }
-                  }}
-                />
-              </label>
-
-              {/* Secondary 2: Export to Excel */}
-              <button
-                onClick={() => exportStudentsExcel(students, school.schoolName, school.diseCode)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border dark:border-slate-700 rounded-xl text-xs sm:text-sm font-medium transition-colors shadow-xs min-h-[44px] cursor-pointer"
-                title="Export all students to Excel"
-              >
-                <FileSpreadsheet className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>એક્સપોર્ટ</span>
-              </button>
-
-              {/* Secondary 3: Standard-wise Photo ZIP Download (100x120 px) */}
+            {/* View Layout Toggle Button */}
+            <div className="flex items-center p-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl min-h-[42px]">
               <button
                 type="button"
-                onClick={() => setIsPhotoZipModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-gradient-to-r from-indigo-50 to-purple-50 hover:from-indigo-100 hover:to-purple-100 text-indigo-900 border-indigo-200 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/60 dark:text-indigo-200 border dark:border-indigo-800/80 rounded-xl text-xs sm:text-sm font-bold transition-all shadow-xs min-h-[44px] cursor-pointer"
-                title="ધોરણ વાઇઝ વિદ્યાર્થીઓના ફોટો ZIP માં ડાઉનલોડ કરો (100x120 px)"
+                onClick={() => setViewLayout('cards')}
+                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  isCardView ? 'bg-[#9d512d] text-white shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
+                title="કાર્ડ વ્યુ"
               >
-                <Camera className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <span>ફોટો ડાઉનલોડ (ZIP)</span>
+                <LayoutGrid className="w-4 h-4" />
               </button>
-
-              {onOpenPromotionDropbox && (
-                <button
-                  type="button"
-                  onClick={() => onOpenPromotionDropbox('promotion')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-200 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 dark:text-emerald-200 border dark:border-emerald-700/70 rounded-xl text-xs sm:text-sm font-bold transition-all shadow-xs min-h-[44px] cursor-pointer"
-                  title="પ્રમોશન, ટ્રાન્સફર અને ડ્રોપબોક્સ"
-                >
-                  <ArrowRightLeft className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>પ્રમોશન & ડ્રોપબોક્સ</span>
-                </button>
-              )}
-
-              {/* Template Downloads Menu / Buttons */}
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200 dark:border-slate-700/80">
-                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 px-1.5 flex items-center gap-1">
-                  <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  ટેમ્પ્લેટ:
-                </span>
-                <button
-                  onClick={() => downloadCtsTemplate(school.diseCode, school.schoolName)}
-                  className="px-2 py-1 bg-white hover:bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-emerald-300 dark:border-emerald-700/40 rounded-lg text-xs font-semibold transition-colors border"
-                  title="CTS Excel Template (GR No. & AadhaarUID)"
-                >
-                  CTS
-                </button>
-                <button
-                  onClick={() => downloadUdisePlusTemplate(school.diseCode, school.schoolName)}
-                  className="px-2 py-1 bg-white hover:bg-cyan-50 text-cyan-800 border-cyan-300 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-cyan-300 dark:border-cyan-700/40 rounded-lg text-xs font-semibold transition-colors border"
-                  title="UDISE+ Excel Template (Col 1 to 61)"
-                >
-                  UDISE+
-                </button>
-                <button
-                  onClick={() => downloadStudentTemplate(school.diseCode, school.schoolName)}
-                  className="px-2 py-1 bg-white hover:bg-slate-200 text-slate-700 dark:bg-transparent dark:hover:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-transparent rounded-lg text-xs transition-colors"
-                  title="General Student Master Template"
-                >
-                  સામાન્ય
-                </button>
-              </div>
-
-              {/* Delete All Students Button */}
               <button
-                onClick={() => {
-                  if (selectedStudentIds.size > 0) {
-                    setDeleteAllScope('selected');
-                  } else if (
-                    selectedStandardFilter !== 'ALL' ||
-                    selectedSectionFilter !== 'ALL' ||
-                    selectedGenderFilter !== 'ALL' ||
-                    selectedBloodFilter !== 'ALL' ||
-                    searchQuery.trim()
-                  ) {
-                    setDeleteAllScope('filtered');
-                  } else {
-                    setDeleteAllScope('all');
-                  }
-                  setDeleteAllConfirmInput('');
-                  setIsDeleteAllModalOpen(true);
-                }}
-                disabled={students.length === 0}
-                className="inline-flex items-center gap-1.5 px-3 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 border-red-200 dark:bg-red-950/50 dark:hover:bg-red-900/80 dark:text-red-300 border dark:border-red-800/60 dark:hover:border-red-700 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-xs cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed min-h-[44px]"
-                title="બધા અથવા ફિલ્ટર કરેલા વિદ્યાર્થીઓ કાઢી નાખો (Delete All / Bulk Delete)"
+                type="button"
+                onClick={() => setViewLayout('table')}
+                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  !isCardView ? 'bg-[#9d512d] text-white shadow-xs' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
+                title="કોષ્ટક વ્યુ"
               >
-                <Trash2 className="w-4 h-4 text-red-500 dark:text-red-400" />
-                <span>બધા કાઢી નાખો</span>
+                <List className="w-4 h-4" />
               </button>
-
-              {/* View Layout Toggle Button */}
-              <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setViewLayout('cards')}
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    isCardView ? 'bg-[#9d512d] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                  title="કાર્ડ વ્યુ"
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewLayout('table')}
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    !isCardView ? 'bg-[#9d512d] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                  title="કોષ્ટક વ્યુ"
-                >
-                  <List className="w-4 h-4" />
-                </button>
-              </div>
             </div>
           </div>
         </div>
 
         {/* Global Import Notification Banner */}
         {importStatusMessage && (
-          <div className="mt-4 bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-700/80 text-emerald-800 dark:text-emerald-200 rounded-xl p-3.5 text-xs sm:text-sm flex items-center gap-2.5 animate-fadeIn">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <div className="bg-emerald-50 dark:bg-emerald-950/80 border border-emerald-200 dark:border-emerald-700/80 text-emerald-800 dark:text-emerald-200 rounded-xl p-3 text-xs sm:text-sm flex items-center gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span className="flex-1">{importStatusMessage}</span>
             <button
               onClick={() => setImportStatusMessage(null)}
