@@ -404,7 +404,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               <div className="flex items-center justify-between pb-2 border-b border-slate-700">
                 <span className="font-bold text-amber-300">Webhook સેટઅપ</span>
                 <a
-                  href="https://github.com/anantahir7721-sudo/Vidyalayam-releases/settings/hooks/new"
+                  href="https://github.com/anantahir7721-sudo/vidyalayam/settings/hooks/new"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold flex items-center gap-1"

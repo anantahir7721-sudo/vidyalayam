@@ -5,6 +5,7 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -80,12 +81,18 @@ jobs:
         name: Vidyalayam-APK
         path: android/app/build/outputs/apk/debug/*.apk
 
-    - name: Update Rolling Latest Tag in Public Releases Repo
-      if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    - name: Check Release Mirror Token Availability
+      id: check_token
+      if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      env:
+        HAS_TOKEN: ${{ secrets.RELEASE_TOKEN != '' }}
+      run: echo "has_release_token=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+
+    - name: Update Rolling Latest Tag in This Public Repo
+      if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
       uses: softprops/action-gh-release@v2
       with:
-        repository: anantahir7721-sudo/Vidyalayam-releases
-        token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        token: ${{ secrets.GITHUB_TOKEN }}
         tag_name: latest
         target_commitish: main
         name: "Vidyalayam v1.0.${{ github.run_number }} (Latest)"
@@ -97,19 +104,17 @@ jobs:
           - Download the `.apk` file below to install directly on Android.
         draft: false
         prerelease: false
-        make_latest: false
+        make_latest: "false"
         files: |
           android/app/build/outputs/apk/debug/*.apk
       env:
-        GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Create Dated Version Release in Public Releases Repo
-      if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-      continue-on-error: true
+    - name: Publish Versioned Latest Release in This Public Repo
+      if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
       uses: softprops/action-gh-release@v2
       with:
-        repository: anantahir7721-sudo/Vidyalayam-releases
-        token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        token: ${{ secrets.GITHUB_TOKEN }}
         tag_name: "v1.0.${{ github.run_number }}"
         target_commitish: main
         name: "Vidyalayam v1.0.${{ github.run_number }} (Latest)"
@@ -121,18 +126,19 @@ jobs:
           - Download the `.apk` file below to install directly on Android.
         draft: false
         prerelease: false
-        make_latest: true
+        make_latest: "true"
         files: |
           android/app/build/outputs/apk/debug/*.apk
       env:
-        GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Mirror Latest APK Release in Main Repo Releases
-      if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    - name: Mirror Rolling Latest Tag to Vidyalayam-releases (Legacy APK Support)
+      if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.check_token.outputs.has_release_token == 'true'
       continue-on-error: true
       uses: softprops/action-gh-release@v2
       with:
-        token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        repository: anantahir7721-sudo/Vidyalayam-releases
+        token: ${{ secrets.RELEASE_TOKEN }}
         tag_name: latest
         target_commitish: main
         name: "Vidyalayam v1.0.${{ github.run_number }} (Latest)"
@@ -141,12 +147,36 @@ jobs:
           - **Build**: #${{ github.run_number }}
           - **Commit**: `${{ github.sha }}`
           - Automatically compiled and released via GitHub Actions.
-          - Public APK Mirror: `anantahir7721-sudo/Vidyalayam-releases`
+          - Download the `.apk` file below to install directly on Android.
         draft: false
         prerelease: false
-        make_latest: true
+        make_latest: "false"
         files: |
           android/app/build/outputs/apk/debug/*.apk
       env:
-        GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+
+    - name: Mirror Versioned Release to Vidyalayam-releases (Legacy APK Support)
+      if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.check_token.outputs.has_release_token == 'true'
+      continue-on-error: true
+      uses: softprops/action-gh-release@v2
+      with:
+        repository: anantahir7721-sudo/Vidyalayam-releases
+        token: ${{ secrets.RELEASE_TOKEN }}
+        tag_name: "v1.0.${{ github.run_number }}"
+        target_commitish: main
+        name: "Vidyalayam v1.0.${{ github.run_number }} (Latest)"
+        body: |
+          ### 🚀 Vidyalayam Latest Android Release
+          - **Build**: #${{ github.run_number }}
+          - **Commit**: `${{ github.sha }}`
+          - Automatically compiled and released via GitHub Actions.
+          - Download the `.apk` file below to install directly on Android.
+        draft: false
+        prerelease: false
+        make_latest: "true"
+        files: |
+          android/app/build/outputs/apk/debug/*.apk
+      env:
+        GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
 
