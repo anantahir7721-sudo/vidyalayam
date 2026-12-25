@@ -508,6 +508,7 @@ export interface NativeAndroidBridge {
   openNotificationSettings: () => void;
   showNativeNotification: (title: string, body: string, type: string) => void;
   scheduleAllRoutineAlarms?: () => void;
+  syncAutoNotificationSchedule?: (configJson: string) => void;
   isBatteryOptimizationIgnored?: () => boolean;
   requestDisableBatteryOptimization?: () => void;
   saveStudentSession?: (sessionJson: string) => void;
@@ -625,6 +626,37 @@ export interface PlatformPromotionSettings {
   currentAcademicYear: string; // Default '2026-27'
   targetAcademicYear: string; // Default '2027-28'
   noticeMessage?: string;
+  updatedAt: string;
+  updatedBy?: string;
+}
+
+// ============================================================================
+// ADMIN AUTO-NOTIFICATION SCHEDULE CONFIGURATION
+// ============================================================================
+
+export type AutoNotificationSlotId =
+  | 'morning_news'
+  | 'afternoon_knowledge'
+  | 'evening_bulletin'
+  | 'birthday_alert'
+  | 'exam_reminder';
+
+export interface AutoNotificationSlotConfig {
+  id: AutoNotificationSlotId;
+  label: string;
+  description: string;
+  title: string;
+  body: string;
+  enabled: boolean;
+  time: string; // HH:MM in 24-hour IST format (e.g. '06:00', '14:00', '18:00')
+  hasTimePicker: boolean;
+  nativeSlotKey?: 'morning_06am' | 'afternoon_02pm' | 'evening_06pm';
+  category: 'daily' | 'birthday' | 'exam' | 'general';
+}
+
+export interface PlatformAutoNotificationSettings {
+  id: string; // 'auto_notifications'
+  slots: Record<AutoNotificationSlotId, AutoNotificationSlotConfig>;
   updatedAt: string;
   updatedBy?: string;
 }

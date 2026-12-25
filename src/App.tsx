@@ -32,6 +32,7 @@ import { TTSFloatingBar } from './components/TTSFloatingBar';
 import { BirthdayTab } from './components/BirthdayTab';
 import { SettingsTab } from './components/SettingsTab';
 import { runScheduledNotificationCheck } from './services/notificationService';
+import { subscribeToAutoNotificationSettings } from './services/autoNotificationConfigService';
 import { checkAndDispatchBirthdayNotification } from './services/birthdayService';
 import {
   checkForGitHubUpdate,
@@ -279,13 +280,18 @@ export default function App() {
     };
   }, []);
 
-  // Automated 06:00 AM, 02:00 PM, 06:00 PM Scheduled Notifications Engine
+  // Sync Admin-controlled auto-notification schedule (Web & Native Android APK)
   useEffect(() => {
-    runScheduledNotificationCheck();
+    const unsubscribeAutoNotif = subscribeToAutoNotificationSettings(() => {
+      runScheduledNotificationCheck();
+    });
     const schedInterval = setInterval(() => {
       runScheduledNotificationCheck();
     }, 30000);
-    return () => clearInterval(schedInterval);
+    return () => {
+      unsubscribeAutoNotif();
+      clearInterval(schedInterval);
+    };
   }, []);
 
   // Real-time Check for updates pushed to GitHub

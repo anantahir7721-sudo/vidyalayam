@@ -68,10 +68,12 @@ import {
   ArrowRight,
   ToggleLeft,
   ToggleRight,
+  Bell,
 } from 'lucide-react';
 import { AdminGenerateTempPasswordModal } from './AdminGenerateTempPasswordModal';
 import { AdminDeleteSchoolModal } from './AdminDeleteSchoolModal';
 import { AdminSchoolStorageModal } from './AdminSchoolStorageModal';
+import { AdminAutoNotificationsPanel } from './AdminAutoNotificationsPanel';
 import { getSchoolApprovalWhatsApp, launchWhatsAppWithMessage } from '../utils/whatsappUtils';
 import { VidyalayamLogo } from './VidyalayamLogo';
 
@@ -118,8 +120,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [tempPassModalSchool, setTempPassModalSchool] = useState<School | null>(null);
   const [deleteModalSchool, setDeleteModalSchool] = useState<School | null>(null);
 
-  // Smart Admin Categories: schools, requests, storage, overview
-  type AdminCategory = 'schools' | 'requests' | 'storage' | 'overview';
+  // Clean Admin Categories
+  type AdminCategory = 'schools' | 'requests' | 'notifications' | 'storage' | 'overview';
   const [activeCategory, setActiveCategory] = useState<AdminCategory>('schools');
   const [requestsSubTab, setRequestsSubTab] = useState<'pending_schools' | 'password_resets'>('pending_schools');
 
@@ -459,18 +461,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         className="app-header bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-sm"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <VidyalayamLogo size={42} glow />
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-extrabold text-slate-900 dark:text-white tracking-tight">
-                  Vidyalayam — Admin Dashboard
-                </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-100 text-red-700 border border-red-300 dark:bg-red-950/80 dark:border-red-800/80 dark:text-red-400 uppercase tracking-wide">
-                  Master Control
-                </span>
-              </div>
-              <p className="text-[11px] text-[#9d512d] dark:text-[#f59c73] font-bold">
+          <div className="flex items-center gap-3 min-w-0">
+            <VidyalayamLogo size={36} glow />
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+                Vidyalayam Admin
+              </h1>
+              <p className="text-[11px] text-[#9d512d] dark:text-[#f59c73] font-semibold">
                 by NRChad
               </p>
             </div>
@@ -537,106 +534,63 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
 
-        {/* Smart Categories Navigation Bar */}
-        <div className="bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-2 shadow-sm flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
-          <div className="flex items-center gap-2">
-            {/* 1. Schools Management Tab */}
-            <button
-              type="button"
-              onClick={() => setActiveCategory('schools')}
-              className={`px-3.5 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
-                activeCategory === 'schools'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'
-              }`}
-            >
-              <Building2 className="w-4 h-4" />
-              <span>શાળાઓનું સંચાલન (Schools)</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                  activeCategory === 'schools'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+        {/* Clean Segmented Categories Navigation Bar */}
+        <div className="bg-white dark:bg-slate-800/90 rounded-xl border border-slate-200 dark:border-slate-700/80 p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {[
+            { id: 'schools' as const, label: 'શાળાઓ', count: String(schools.length), icon: Building2 },
+            { id: 'requests' as const, label: 'વિનંતીઓ', count: totalPendingRequests > 0 ? `${totalPendingRequests}` : '0', highlight: totalPendingRequests > 0, icon: ClipboardList },
+            { id: 'notifications' as const, label: 'નોટિફિકેશન', icon: Bell },
+            { id: 'storage' as const, label: 'સ્ટોરેજ', count: storageSummary?.formattedTotalStorage || (loadingStorage ? '...' : ''), icon: HardDrive },
+            { id: 'overview' as const, label: 'ઝાંખી', icon: BarChart3 },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeCategory === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveCategory(tab.id)}
+                className={`px-3.5 py-2 rounded-lg font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-[#9d512d] text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'
                 }`}
               >
-                {schools.length}
-              </span>
-            </button>
-
-            {/* 2. Requests Management Tab */}
-            <button
-              type="button"
-              onClick={() => setActiveCategory('requests')}
-              className={`px-3.5 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
-                activeCategory === 'requests'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'
-              }`}
-            >
-              <ClipboardList className="w-4 h-4" />
-              <span>વિનંતી વ્યવસ્થાપન (Requests)</span>
-              {totalPendingRequests > 0 ? (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500 text-white animate-pulse">
-                  {totalPendingRequests} નવી
-                </span>
-              ) : (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                    activeCategory === 'requests'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  0
-                </span>
-              )}
-            </button>
-
-            {/* 3. Storage & Photos Management Tab */}
-            <button
-              type="button"
-              onClick={() => setActiveCategory('storage')}
-              className={`px-3.5 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
-                activeCategory === 'storage'
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'
-              }`}
-            >
-              <HardDrive className="w-4 h-4" />
-              <span>સર્વર સ્ટોરેજ & ફોટા (Storage)</span>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold font-mono ${
-                  activeCategory === 'storage'
-                    ? 'bg-white/20 text-white'
-                    : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300'
-                }`}
-              >
-                {storageSummary?.formattedTotalStorage || (loadingStorage ? '...' : '0 B')}
-              </span>
-            </button>
-
-            {/* 4. Overview Tab */}
-            <button
-              type="button"
-              onClick={() => setActiveCategory('overview')}
-              className={`px-3.5 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
-                activeCategory === 'overview'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'
-              }`}
-            >
-              <BarChart3 className="w-4 h-4" />
-              <span>ડેશબોર્ડ ઝાંખી (Overview)</span>
-            </button>
-          </div>
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{tab.label}</span>
+                {tab.count ? (
+                  <span
+                    className={`text-[11px] font-semibold tabular-nums ${
+                      active
+                        ? 'text-white/85'
+                        : tab.highlight
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-slate-400 dark:text-slate-500'
+                    }`}
+                  >
+                    · {tab.count}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Global Promotion Window Control Bar (Admin ON/OFF Switch) */}
+        {/* Dedicated Auto-Notifications Admin Panel */}
+        {activeCategory === 'notifications' && (
+          <AdminAutoNotificationsPanel
+            adminEmail={adminEmail}
+            onFeedback={(fb) => setFeedback(fb)}
+          />
+        )}
+
+        {/* Global Promotion Window Control (shown cleanly inside Overview) */}
+        {activeCategory === 'overview' && (
         <section
           aria-label="Global Promotion Control"
-          className={`rounded-2xl border p-4 sm:p-5 shadow-sm transition-all ${
+          className={`rounded-2xl border p-4 sm:p-5 transition-colors ${
             promotionSettings.isPromotionEnabled
-              ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700/70'
+              ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-700/60'
               : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80'
           }`}
         >
@@ -743,6 +697,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
         </section>
+        )}
 
         {/* 1. Summary Cards (Rendered in Overview, or compact quick view) */}
         {activeCategory === 'overview' && (

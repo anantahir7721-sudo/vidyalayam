@@ -221,34 +221,17 @@ export const DailySuvicharTab: React.FC<DailySuvicharTabProps> = ({
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Top Banner Card */}
-      <div className="rounded-3xl p-5 sm:p-7 bg-gradient-to-br from-[#9d512d] via-[#b55f37] to-[#7c3d1f] text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 translate-x-6 -translate-y-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold tracking-wide">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>શાળા પ્રાર્થના સંમેલન & પ્રેરણા વાણી</span>
-            </div>
-
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight">
-              ✨ આજનો સુવિચાર (Ajno Suvichar)
+      {/* Minimal Header Card */}
+      <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-[#9d512d] dark:text-[#f59c73] shrink-0" />
+              <span>આજનો સુવિચાર</span>
             </h2>
-
-            <div className="flex items-center gap-3 text-xs text-white/90 flex-wrap">
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-amber-200" />
-                {bulletin.editionDate}
-              </span>
-              <span className="flex items-center gap-1 bg-black/20 px-2 py-0.5 rounded-md text-[11px]">
-                <Clock className="w-3 h-3 text-amber-300" />
-                ૨ થી ૩ મિનિટ સભા વક્તવ્ય માટે તૈયાર
-              </span>
-              {schoolName && (
-                <span>• {schoolName}</span>
-              )}
-            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {bulletin.editionDate}{schoolName ? ` · ${schoolName}` : ''}
+            </p>
           </div>
 
           {/* Action Buttons: Download PDF, WhatsApp PDF & Next Thought */}
@@ -257,27 +240,27 @@ export const DailySuvicharTab: React.FC<DailySuvicharTabProps> = ({
             <button
               type="button"
               onClick={handleToggleListenSuvichar}
-              className={`px-4 py-2.5 rounded-2xl font-bold text-xs flex items-center gap-2 shadow-lg transition-all active:scale-95 cursor-pointer ${
+              className={`px-3.5 py-2 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0 ${
                 ttsPlaying
-                  ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse'
-                  : 'bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black'
+                  ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                  : 'bg-[#9d512d] hover:bg-[#844223] text-white'
               }`}
-              title="Gemini AI ગુજરાતી અવાજમાં (કુદરતી માનવીય શિક્ષક વાણી) આજનો સુવિચાર સાંભળો"
+              title="ગુજરાતી અવાજમાં આજનો સુવિચાર સાંભળો"
             >
               {ttsLoading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>તૈયાર થઈ રહ્યું છે...</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>તૈયાર...</span>
                 </>
               ) : ttsPlaying ? (
                 <>
-                  <Square className="w-4 h-4 fill-current" />
-                  <span>સુવિચાર રોકો</span>
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <span>રોકો</span>
                 </>
               ) : (
                 <>
-                  <Volume2 className="w-4 h-4" />
-                  <span>🔊 સુવિચાર સાંભળો</span>
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>સાંભળો</span>
                 </>
               )}
             </button>
@@ -287,18 +270,18 @@ export const DailySuvicharTab: React.FC<DailySuvicharTabProps> = ({
               type="button"
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
-              className="px-4 py-2.5 rounded-2xl bg-white/20 hover:bg-white/30 text-white font-bold text-xs flex items-center gap-2 shadow-lg transition-all active:scale-95 cursor-pointer disabled:opacity-50 border border-white/20"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
               title="સુવિચારની 1-Page PDF ફાઈલ ડિવાઇસના Downloads ફોલ્ડરમાં સાચવો"
             >
               {isDownloadingPdf ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>ડાઉનલોડ થઈ રહી છે...</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>ડાઉનલોડ...</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-4 h-4" />
-                  <span>PDF ડાઉનલોડ</span>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>PDF</span>
                 </>
               )}
             </button>
@@ -307,18 +290,18 @@ export const DailySuvicharTab: React.FC<DailySuvicharTabProps> = ({
               type="button"
               onClick={handleSharePdf}
               disabled={isGeneratingPdf}
-              className="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg transition-all active:scale-95 cursor-pointer disabled:opacity-75"
+              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer disabled:opacity-75 whitespace-nowrap shrink-0"
               title="1-Page PDF બનાવી WhatsApp ગ્રૂપમાં મોકલો"
             >
               {isGeneratingPdf ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>PDF બની રહી છે...</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>PDF...</span>
                 </>
               ) : (
                 <>
-                  <WhatsAppIcon className="w-4 h-4" />
-                  <span>WhatsApp PDF શેર</span>
+                  <WhatsAppIcon className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
                 </>
               )}
             </button>
@@ -326,18 +309,18 @@ export const DailySuvicharTab: React.FC<DailySuvicharTabProps> = ({
             <button
               type="button"
               onClick={handleCopy}
-              className="px-3.5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center gap-1.5 backdrop-blur-md transition-all active:scale-95 cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
               title="સંપૂર્ણ વક્તવ્ય સ્ક્રિપ્ટ કોપી કરો"
             >
               {copied ? (
                 <>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-                  <span>કોપી થઈ ગયું!</span>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>કોપી થયું</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-4 h-4" />
-                  <span>કોપી વક્તવ્ય</span>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>કોપી</span>
                 </>
               )}
             </button>
@@ -345,10 +328,10 @@ export const DailySuvicharTab: React.FC<DailySuvicharTabProps> = ({
             <button
               type="button"
               onClick={handlePrint}
-              className="px-3.5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs flex items-center gap-1.5 backdrop-blur-md transition-all active:scale-95 cursor-pointer border border-white/20"
+              className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
               title="સુવિચાર અને વક્તવ્ય સ્ક્રિપ્ટ પ્રિન્ટ કાઢો અથવા PDF સેવ કરો"
             >
-              <Printer className="w-4 h-4" />
+              <Printer className="w-3.5 h-3.5" />
               <span>પ્રિન્ટ</span>
             </button>
 
@@ -356,8 +339,8 @@ export const DailySuvicharTab: React.FC<DailySuvicharTabProps> = ({
               <button
                 type="button"
                 onClick={() => setOffsetIndex((prev) => prev + 1)}
-                className="px-3 py-2.5 rounded-2xl bg-amber-500/30 hover:bg-amber-500/40 text-amber-100 font-bold text-xs flex items-center gap-1.5 backdrop-blur-md transition-all active:scale-95 cursor-pointer border border-amber-300/30"
-                title="બીજો નવો સુવિચાર જુઓ (Non-repeating)"
+                className="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-semibold text-xs flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                title="બીજો નવો સુવિચાર જુઓ"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 <span>બીજો સુવિચાર</span>
@@ -368,8 +351,8 @@ export const DailySuvicharTab: React.FC<DailySuvicharTabProps> = ({
 
         {/* Share Status Toast */}
         {shareFeedback && (
-          <div className="mt-3 p-2.5 rounded-xl bg-black/40 border border-white/20 text-xs font-bold text-white flex items-center gap-2 animate-in fade-in">
-            <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+          <div className="mt-3 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-2 animate-in fade-in">
+            <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{shareFeedback}</span>
           </div>
         )}
@@ -576,17 +559,17 @@ export const DailySuvicharTab: React.FC<DailySuvicharTabProps> = ({
       </div>
 
       {/* WhatsApp Share Banner at the bottom */}
-      <div className="rounded-3xl p-5 border border-emerald-500/30 bg-gradient-to-r from-emerald-950/40 via-teal-950/30 to-emerald-950/40 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="rounded-2xl p-4 sm:p-5 border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3 text-center sm:text-left">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shrink-0">
-            <WhatsAppIcon className="w-6 h-6" />
+          <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-800/60 flex items-center justify-center text-emerald-700 dark:text-emerald-400 shrink-0">
+            <WhatsAppIcon className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-sm font-black text-white">
-              📲 શાળા કે વર્ગખંડ WhatsApp ગ્રૂપમાં PDF મોકલો
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              WhatsApp ગ્રૂપમાં PDF મોકલો
             </h4>
-            <p className="text-xs text-stone-300">
-              આજના સુવિચાર, ૨-૩ મિનિટ વક્તવ્ય સમજૂતી અને ઉદાહરણની સુંદર ૧-પાનાની PDF ડાઉનલોડ કરીને શેર કરો.
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              આજના સુવિચાર, સમજૂતી અને ઉદાહરણની ૧-પાનાની PDF ડાઉનલોડ કરીને શેર કરો.
             </p>
           </div>
         </div>
@@ -595,17 +578,17 @@ export const DailySuvicharTab: React.FC<DailySuvicharTabProps> = ({
           type="button"
           onClick={handleSharePdf}
           disabled={isGeneratingPdf}
-          className="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center gap-2 shadow-lg transition-all shrink-0 cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-all shrink-0 cursor-pointer whitespace-nowrap disabled:opacity-75"
         >
           {isGeneratingPdf ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>તૈયાર થાય છે...</span>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>તૈયાર...</span>
             </>
           ) : (
             <>
-              <WhatsAppIcon className="w-4 h-4" />
-              <span>૧-ક્લિકમાં PDF શેર</span>
+              <WhatsAppIcon className="w-3.5 h-3.5" />
+              <span>PDF શેર કરો</span>
             </>
           )}
         </button>

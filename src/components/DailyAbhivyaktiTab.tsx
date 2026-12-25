@@ -420,97 +420,76 @@ export const DailyAbhivyaktiTab: React.FC<DailyAbhivyaktiTabProps> = ({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      {/* Top Banner & Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-purple-950 via-slate-900 to-indigo-950 dark:from-[#1a1424] dark:via-[#231733] dark:to-[#0f0b17] border border-purple-700/40 dark:border-purple-500/25 p-5 sm:p-7 shadow-xl text-white">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Minimal Header */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Drama className="w-5 h-5 text-[#9d512d] dark:text-[#f59c73] shrink-0" />
+              <span>અભિવ્યક્તિ</span>
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl">
+              પ્રાર્થના સભા માટે ૫ મિનિટની સ્ટેજ પ્રસ્તુતિ અને ટેલેન્ટ સ્ક્રિપ્ટ
+            </p>
+          </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-purple-500/20 text-purple-200 border border-purple-400/40 flex items-center gap-1.5 shadow-sm">
-                  <Sparkles className="w-3.5 h-3.5 text-purple-300" />
-                  શાળા પ્રાર્થના સંમેલન અભિવ્યક્તિ
-                </span>
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5" />
-                  બરાબર ૫ મિનિટ સ્ક્રિપ્ટ
-                </span>
-                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5">
-                  🤖 Gemini AI સહાયક સજ્જ
-                </span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2.5">
-                <Drama className="w-7 h-7 text-purple-400" />
-                અભિવ્યક્તિ (Abhivyakti) — સ્ટેજ પ્રેઝન્ટેશન & ટેલેન્ટ વિચારો
-              </h2>
-
-              <p className="text-xs sm:text-sm text-purple-100/90 max-w-3xl leading-relaxed">
-                પ્રાર્થના સભામાં તમારી પ્રતિભા ખીલવો! સંગીત, ઢોલ વાદન, એકપાત્રીય અભિનય, મિમિક્રી, હિન્દી સંવાદો, કાવ્ય પઠન,
-                રસપ્રદ રમતો અને કોયડાની ૫ મિનિટની સ્ટેજ-રેડી સ્ક્રિપ્ટ. તમે AI ને પૂછીને પણ તમારી રુચિ મુજબની પ્રસ્તુતિ બનાવી શકો છો!
-              </p>
-            </div>
-
-            {/* Master Top Listen All Button */}
-            <div className="shrink-0 self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={handleToggleListenAll}
-                className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-lg active:scale-95 ${
-                  ttsPlaying
-                    ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse'
-                    : 'bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black'
-                }`}
-                title="બધી અભિવ્યક્તિ પ્રવૃત્તિઓ એક પછી એક ક્રમશઃ સાંભળો"
-              >
-                {ttsLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>તૈયાર થઈ રહ્યું છે...</span>
-                  </>
-                ) : ttsPlaying ? (
-                  <>
-                    <Square className="w-4 h-4 fill-current" />
-                    <span>પ્રવૃત્તિઓ રોકો</span>
-                  </>
-                ) : (
-                  <>
-                    <Volume2 className="w-4 h-4" />
-                    <span>🔊 બધી પ્રવૃત્તિઓ સાંભળો</span>
-                  </>
-                )}
-              </button>
-            </div>
+          {/* Master Top Listen All Button */}
+          <div className="shrink-0 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={handleToggleListenAll}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-95 whitespace-nowrap shrink-0 ${
+                ttsPlaying
+                  ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                  : 'bg-[#9d512d] hover:bg-[#844223] text-white'
+              }`}
+              title="બધી અભિવ્યક્તિ પ્રવૃત્તિઓ સાંભળો"
+            >
+              {ttsLoading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>તૈયાર...</span>
+                </>
+              ) : ttsPlaying ? (
+                <>
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <span>રોકો</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>બધું સાંભળો</span>
+                </>
+              )}
+            </button>
           </div>
         </div>
+      </div>
 
-      {/* AI Interactive Abhivyakti Coach Box */}
-      <div className="rounded-3xl bg-gradient-to-br from-sky-950/80 via-slate-900 to-indigo-950 dark:from-[#131c26] dark:via-[#162330] dark:to-[#0c141d] border border-sky-600/40 dark:border-sky-500/30 p-5 sm:p-6 shadow-lg space-y-4 text-white">
+      {/* Interactive Abhivyakti Coach Box */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-500/40 text-sky-300 flex items-center justify-center font-bold">
-              ✨
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-[#9d512d] dark:text-[#f59c73] flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" />
             </div>
-            <div>
-              <h3 className="text-sm sm:text-base font-black text-white flex items-center gap-2">
-                <span>અભિવ્યક્તિ AI માર્ગદર્શક (AI Talent Coach)</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 font-bold border border-sky-500/40">
-                  Gemini Flash
-                </span>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                સ્ક્રિપ્ટ માર્ગદર્શક
               </h3>
-              <p className="text-xs text-sky-200/80">
-                AI ને કહો કે તમને શેમાં રસ છે (દા.ત. "મને સંગીતમાં રસ છે", "મને ઢોલ વગાડવું છે", "મને મિમિક્રી કરવી છે")...
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                તમારી રુચિ લખો (દા.ત. સંગીત, ઢોલક, મિમિક્રી, વિજ્ઞાન)
               </p>
             </div>
           </div>
 
           {/* Standard Selector */}
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-slate-300 font-medium">ધોરણ:</span>
+          <div className="flex items-center gap-2 text-xs shrink-0">
+            <span className="text-slate-500 dark:text-slate-400 font-medium">ધોરણ</span>
             <select
               value={selectedStandard}
               onChange={(e) => setSelectedStandard(e.target.value)}
-              className="bg-black/40 border border-white/20 rounded-xl px-2.5 py-1.5 text-xs text-white font-bold outline-none cursor-pointer"
+              className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-900 dark:text-white font-semibold outline-none cursor-pointer"
             >
               <option value="9">ધોરણ ૯</option>
               <option value="10">ધોરણ ૧૦</option>
@@ -532,8 +511,8 @@ export const DailyAbhivyaktiTab: React.FC<DailyAbhivyaktiTabProps> = ({
                   handleGenerateAiAbhivyakti();
                 }
               }}
-              placeholder="દા.ત. મને સંગીત / ઢોલકમાં રસ છે, વિજ્ઞાનનો જાદુ કરવો છે, શહીદ ભગતસિંહ પર બોલવું છે..."
-              className="w-full pl-4 pr-10 py-3 rounded-2xl bg-black/40 border border-sky-400/40 text-white placeholder-slate-300 text-xs sm:text-sm font-medium outline-none focus:border-sky-300 focus:ring-2 focus:ring-sky-500/30"
+              placeholder="દા.ત. સંગીત, ઢોલક, વિજ્ઞાન પ્રયોગ, ભગતસિંહ..."
+              className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-xs sm:text-sm font-medium outline-none focus:border-[#9d512d] focus:ring-2 focus:ring-[#9d512d]/20"
             />
           </div>
 
@@ -541,49 +520,49 @@ export const DailyAbhivyaktiTab: React.FC<DailyAbhivyaktiTabProps> = ({
             type="button"
             onClick={() => handleGenerateAiAbhivyakti()}
             disabled={isAiGenerating}
-            className="px-5 py-3 rounded-2xl bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 active:scale-[0.98] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer shrink-0 disabled:opacity-50"
+            className="px-4 py-2.5 rounded-xl bg-[#9d512d] hover:bg-[#844223] active:scale-[0.98] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50"
           >
             {isAiGenerating ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>AI સ્ક્રિપ્ટ બનાવી રહ્યું છે...</span>
+                <span>બની રહ્યું છે...</span>
               </>
             ) : (
               <>
-                <Sparkles className="w-4 h-4 text-amber-300" />
-                <span>૫ મિનિટ સ્ક્રિપ્ટ બનાવો</span>
+                <Sparkles className="w-4 h-4" />
+                <span>સ્ક્રિપ્ટ બનાવો</span>
               </>
             )}
           </button>
         </div>
 
         {/* Quick Suggestion Chips */}
-        <div className="space-y-2 pt-1">
+        <div className="space-y-2.5 pt-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-              <Lightbulb className="w-3.5 h-3.5 text-amber-300" />
-              <span>વિષય મુજબ ઝડપી સૂચનો (Topic Suggestions):</span>
-            </div>
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <Lightbulb className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+              <span>ઝડપી સૂચનો</span>
+            </span>
             <div className="flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px]">
               {[
-                { id: 'all', label: 'બધા (૪૨+)' },
-                { id: 'abhinay', label: '🎭 અભિનય' },
-                { id: 'purush', label: '👑 વિભૂતિ' },
-                { id: 'science', label: '🔬 સાયન્સ' },
-                { id: 'hindi', label: '🇮🇳 હિન્દી' },
-                { id: 'math_game', label: '🧩 ગણિત' },
-                { id: 'kavya', label: '📜 કાવ્ય' },
-                { id: 'mimicry', label: '🎤 મિમિક્રી' },
-                { id: 'music', label: '🥁 સંગીત' },
+                { id: 'all', label: 'બધા' },
+                { id: 'abhinay', label: 'અભિનય' },
+                { id: 'purush', label: 'વિભૂતિ' },
+                { id: 'science', label: 'સાયન્સ' },
+                { id: 'hindi', label: 'હિન્દી' },
+                { id: 'math_game', label: 'ગણિત' },
+                { id: 'kavya', label: 'કાવ્ય' },
+                { id: 'mimicry', label: 'મિમિક્રી' },
+                { id: 'music', label: 'સંગીત' },
               ].map((g) => (
                 <button
                   key={g.id}
                   type="button"
                   onClick={() => setPresetGroupFilter(g.id as any)}
-                  className={`px-2 py-0.5 rounded-lg font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     presetGroupFilter === g.id
-                      ? 'bg-sky-400 text-slate-950 font-black'
-                      : 'bg-white/10 hover:bg-white/20 text-slate-300'
+                      ? 'bg-[#9d512d] text-white'
+                      : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'
                   }`}
                 >
                   {g.label}
@@ -592,7 +571,7 @@ export const DailyAbhivyaktiTab: React.FC<DailyAbhivyaktiTabProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1.5 flex-wrap max-h-32 overflow-y-auto">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 flex-wrap max-h-28 overflow-y-auto">
             {TALENT_PRESETS.filter(
               (preset) => presetGroupFilter === 'all' || preset.group === presetGroupFilter
             ).map((preset) => (
@@ -604,7 +583,7 @@ export const DailyAbhivyaktiTab: React.FC<DailyAbhivyaktiTabProps> = ({
                   handleGenerateAiAbhivyakti(preset.value);
                 }}
                 disabled={isAiGenerating}
-                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-sky-500/25 hover:border-sky-400/50 border border-white/10 text-white/90 hover:text-sky-200 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 shrink-0"
+                className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 shrink-0 disabled:opacity-50"
               >
                 <span>{preset.label}</span>
               </button>

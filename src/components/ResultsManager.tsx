@@ -989,70 +989,60 @@ export const ResultsManager: React.FC<ResultsManagerProps> = ({
         </div>
       </div>
 
-      {/* KPI Stats Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="glass-card rounded-2xl border border-[#E2E8F0] dark:border-white/10 p-4">
-          <div className="text-[11px] text-slate-500 dark:text-[#a99f91] font-bold">કુલ વિદ્યાર્થીઓ</div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{stats.total}</div>
-          <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">ધોરણ {selectedStandard}</div>
+      {/* Clean Minimal KPI Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+        <div className="bg-white dark:bg-slate-900/70 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">કુલ વિદ્યાર્થી</div>
+          <div className="text-xl font-bold text-slate-900 dark:text-white mt-0.5 tabular-nums">{stats.total}</div>
+          <div className="text-[11px] text-slate-400 dark:text-slate-500">ધોરણ {selectedStandard}</div>
         </div>
 
-        <div className="glass-card rounded-2xl border border-emerald-500/30 dark:border-emerald-500/20 bg-emerald-500/10 dark:bg-emerald-500/5 p-4">
-          <div className="text-[11px] text-emerald-800 dark:text-emerald-400 font-bold">સીધા ઉત્તીર્ણ (Direct)</div>
-          <div className="text-2xl font-black text-emerald-700 dark:text-emerald-400 mt-1">{stats.directPassCount}</div>
-          <div className="text-[10px] text-emerald-600 dark:text-emerald-500 mt-0.5">કોઈ ગ્રેસ વગર પાસ</div>
+        <div className="bg-white dark:bg-slate-900/70 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">સીધા ઉત્તીર્ણ</div>
+          <div className="text-xl font-bold text-emerald-700 dark:text-emerald-400 mt-0.5 tabular-nums">{stats.directPassCount}</div>
+          <div className="text-[11px] text-slate-400 dark:text-slate-500">ગ્રેસ વગર</div>
         </div>
 
-        <div className="glass-card rounded-2xl border border-teal-500/30 dark:border-teal-500/20 bg-teal-500/10 dark:bg-teal-500/5 p-4">
-          <div className="text-[11px] text-teal-800 dark:text-teal-400 font-bold">સિદ્ધિ ગુણ (#)</div>
-          <div className="text-2xl font-black text-teal-700 dark:text-teal-300 mt-1">{stats.siddhiCount}</div>
-          <div className="text-[10px] text-teal-600 dark:text-teal-400 mt-0.5">રેન્ક માટે પાત્ર (1-15M)</div>
+        <div className="bg-white dark:bg-slate-900/70 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">સિદ્ધિ ગુણ (#)</div>
+          <div className="text-xl font-bold text-teal-700 dark:text-teal-400 mt-0.5 tabular-nums">{stats.siddhiCount}</div>
+          <div className="text-[11px] text-slate-400 dark:text-slate-500">1–15 ગુણ</div>
         </div>
 
-        <div className="glass-card rounded-2xl border border-amber-500/30 dark:border-amber-500/20 bg-amber-500/10 dark:bg-amber-500/5 p-4">
-          <div className="text-[11px] text-amber-800 dark:text-amber-400 font-bold">કૃપા ગુણ (*)</div>
-          <div className="text-2xl font-black text-amber-700 dark:text-amber-400 mt-1">{stats.krupaCount}</div>
-          <div className="text-[10px] text-amber-600 dark:text-amber-500 mt-0.5">આચાર્ય ક્વોટા (1-10M)</div>
+        <div className="bg-white dark:bg-slate-900/70 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">કૃપા ગુણ (*)</div>
+          <div className="text-xl font-bold text-amber-700 dark:text-amber-400 mt-0.5 tabular-nums">{stats.krupaCount}</div>
+          <div className="text-[11px] text-slate-400 dark:text-slate-500">1–10 ગુણ</div>
         </div>
 
-        <div className="glass-card rounded-2xl border border-rose-500/30 dark:border-red-500/20 bg-rose-500/10 dark:bg-red-500/5 p-4">
-          <div className="text-[11px] text-rose-800 dark:text-red-400 font-bold">સુધારણા જરૂરી</div>
-          <div className="text-2xl font-black text-rose-700 dark:text-red-400 mt-1">{stats.failCount}</div>
-          <div className="text-[10px] text-rose-600 dark:text-red-500 mt-0.5">પુનઃપરીક્ષા પાત્ર</div>
+        <div className="bg-white dark:bg-slate-900/70 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">સુધારણા જરૂરી</div>
+          <div className="text-xl font-bold text-rose-700 dark:text-rose-400 mt-0.5 tabular-nums">{stats.failCount}</div>
+          <div className="text-[11px] text-slate-400 dark:text-slate-500">પુનઃપરીક્ષા</div>
         </div>
 
-        <div className="glass-card rounded-2xl border border-blue-500/30 dark:border-blue-500/20 bg-blue-500/10 dark:bg-blue-500/5 p-4">
-          <div className="text-[11px] text-blue-800 dark:text-blue-400 font-bold">પરિણામ ટકાવારી</div>
-          <div className="text-2xl font-black text-blue-700 dark:text-blue-400 mt-1">{stats.passPct}%</div>
-          <div className="text-[10px] text-blue-600 dark:text-blue-500 mt-0.5">સર્વોચ્ચ: {stats.highestPct}%</div>
+        <div className="bg-white dark:bg-slate-900/70 rounded-xl border border-slate-200 dark:border-slate-800 p-3.5">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">પરિણામ</div>
+          <div className="text-xl font-bold text-[#9d512d] dark:text-[#f59c73] mt-0.5 tabular-nums">{stats.passPct}%</div>
+          <div className="text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">સર્વોચ્ચ {stats.highestPct}%</div>
         </div>
       </div>
 
-      {/* Grade Distribution Pill Strip */}
-      <div className="glass-card rounded-2xl border border-[#E2E8F0] dark:border-white/10 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <span className="font-bold text-slate-700 dark:text-[#a99f91] flex items-center gap-1.5">
-          <Award className="w-4 h-4 text-[#C45A2D] dark:text-[#f59c73]" />
-          ગ્રેડ વિતરણ:
+      {/* Inline Grade Distribution Line */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-600 dark:text-slate-400">
+        <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+          <Award className="w-3.5 h-3.5 text-[#9d512d] dark:text-[#f59c73]" />
+          ગ્રેડ વિતરણ
         </span>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
           {Object.entries(gradeDistribution).map(([gr, rawCount]) => {
             const count = Number(rawCount);
             return (
               <span
                 key={gr}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
-                  count > 0
-                    ? gr.startsWith('A')
-                      ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-400'
-                      : gr.startsWith('B')
-                      ? 'bg-blue-500/15 border-blue-500/30 text-blue-800 dark:text-blue-400'
-                      : gr.startsWith('C') || gr === 'D'
-                      ? 'bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-400'
-                      : 'bg-rose-500/15 border-rose-500/30 text-rose-800 dark:text-red-400'
-                    : 'bg-slate-100 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-500'
-                }`}
+                className={count > 0 ? 'font-semibold text-slate-900 dark:text-white' : 'text-slate-400 dark:text-slate-600'}
               >
-                {gr}: <strong>{count}</strong>
+                {gr}: {count}
               </span>
             );
           })}
@@ -1060,91 +1050,90 @@ export const ResultsManager: React.FC<ResultsManagerProps> = ({
       </div>
 
       {/* View Switcher & Action Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        {/* 3-Way Mode Switcher: Gazette | Excel Marks Entry | Progress Card */}
-        <div className="flex gap-1.5 p-1 rounded-2xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-sm overflow-x-auto">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto">
           <button
             onClick={() => setViewMode('gazette')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               viewMode === 'gazette'
-                ? 'btn-terracotta text-white shadow'
-                : 'text-slate-600 hover:text-slate-900 dark:text-[#a99f91] dark:hover:text-white'
+                ? 'bg-[#9d512d] text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
-            <span>વાર્ષિક પરિણામ ગેઝેટ</span>
+            <span>ગેઝેટ</span>
           </button>
 
           <button
             onClick={() => setViewMode('marks_entry')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               viewMode === 'marks_entry'
-                ? 'btn-terracotta text-white shadow'
-                : 'text-slate-600 hover:text-slate-900 dark:text-[#a99f91] dark:hover:text-white'
+                ? 'bg-[#9d512d] text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
             <Calculator className="w-3.5 h-3.5" />
-            <span>📝 એક્સેલ ગુણ એન્ટ્રી શીટ</span>
+            <span>ગુણ એન્ટ્રી</span>
           </button>
 
           <button
             onClick={() => setViewMode('progress_card')}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               viewMode === 'progress_card'
-                ? 'btn-terracotta text-white shadow'
-                : 'text-slate-600 hover:text-slate-900 dark:text-[#a99f91] dark:hover:text-white'
+                ? 'bg-[#9d512d] text-white'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
             }`}
           >
             <FileText className="w-3.5 h-3.5" />
-            <span>વિદ્યાર્થી પ્રગતિ પત્રક</span>
+            <span>પ્રગતિ પત્રક</span>
           </button>
         </div>
 
         {/* Action Buttons based on View */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setSendResultModalOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs font-bold shadow-lg shadow-emerald-950/40 transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
             title="વાલીઓને વ્યક્તિગત પરીક્ષા પરિણામ WhatsApp / SMS દ્વારા મોકલો"
           >
             <Send className="w-3.5 h-3.5" />
-            <span>વાલીઓને પરિણામ મોકલો 🚀</span>
+            <span>પરિણામ મોકલો</span>
           </button>
 
           {viewMode === 'marks_entry' && (
             <>
               <button
                 onClick={handleDownloadExcelTemplate}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl glass-card text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-white transition-all cursor-pointer border border-[#E2E8F0] dark:border-white/10"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer border border-slate-200 dark:border-slate-700 whitespace-nowrap"
                 title="વિદ્યાર્થીઓના નામ અને રોલ નંબર સાથે એક્સેલ શીટ ડાઉનલોડ કરો"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>ટેમ્પલેટ ડાઉનલોડ (.xlsx)</span>
+                <span>ટેમ્પલેટ</span>
               </button>
 
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl glass-card text-xs font-bold text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-white transition-all cursor-pointer border border-[#E2E8F0] dark:border-white/10"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer border border-slate-200 dark:border-slate-700 whitespace-nowrap"
                 title="તમારી શાળાની એક્સેલ ફાઈલ અપલોડ કરો"
               >
                 <Upload className="w-3.5 h-3.5" />
-                <span>એક્સેલ અપલોડ કરો</span>
+                <span>અપલોડ</span>
               </button>
 
               <button
                 onClick={handleSaveMarks}
                 disabled={isSavingMarks}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl btn-terracotta text-white text-xs font-bold shadow-lg transition-all cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9d512d] hover:bg-[#844123] text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 {isSavingMarks ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>સેવ થઈ રહ્યું છે...</span>
+                    <span>સેવ થાય છે...</span>
                   </>
                 ) : (
                   <>
                     <Save className="w-3.5 h-3.5" />
-                    <span>બધા ગુણ સેવ કરો 💾</span>
+                    <span>સેવ કરો</span>
                   </>
                 )}
               </button>

@@ -14,8 +14,14 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { AppNotification, AppNotificationCategory } from '../types';
-import { sendNotification, isNativeAndroid, scheduleNativeRoutineAlarms } from '../utils/notificationUtils';
+import { sendNotification, isNativeAndroid } from '../utils/notificationUtils';
 import { apiUrl } from '../utils/apiConfig';
+import {
+  getCachedAutoNotificationSettings,
+  getCurrentISTClock,
+  parseTimeHHMM,
+  pushScheduleToNativeAndroid,
+} from './autoNotificationConfigService';
 
 // Helper: deeply strip undefined values so Firestore never throws 'Unsupported field value: undefined'
 function cleanPayload<T extends Record<string, any>>(obj: T): T {
@@ -408,71 +414,69 @@ export async function markAllNotificationsAsRead(
 
 /**
  * Scheduled Notifications Engine:
- * 1. 06:00 AM: Fresh Daily News & Morning Prayer
- * 2. 02:00 PM: Daily Knowledge (Janva Jevu & Prashnotari)
- * 3. 06:00 PM: Evening Circular & Homework / Exam Alerts
+ * Strictly respects Admin-configured enabled/disabled flags and IST send times
+ * stored in Firestore (/platform_settings/auto_notifications).
+ * Evening bulletin is OFF by default unless Admin explicitly enables it.
  */
 export function runScheduledNotificationCheck(): void {
   try {
+    const config = getCachedAutoNotificationSettings();
+
     // If native Android APK:
-    // Scheduled background routine notifications (06:00 AM news, 02:00 PM janva jevu/suvichar, 06:00 PM circular)
-    // are executed on time directly by the Android OS AlarmManager (NotificationAlarmReceiver)
-    // even when the application is completely closed or screen is off.
-    // Therefore, do NOT pop duplicate routine notifications when the user opens the app!
+    // Sync Admin config to Android OS AlarmManager (NotificationAlarmReceiver).
+    // Disabled slots (including evening bulletin by default) are immediately cancelled.
     if (isNativeAndroid()) {
-      scheduleNativeRoutineAlarms();
+      pushScheduleToNativeAndroid(config);
       return;
     }
 
     const prefsStr = localStorage.getItem('vidyalayam_notification_prefs');
     const prefs = prefsStr ? JSON.parse(prefsStr) : { dailyBulletin: true, examAlerts: true };
 
-    const now = new Date();
-    const hours = now.getHours();
-    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const { totalMinutes, todayKey } = getCurrentISTClock();
 
-    // 1. Morning 06:00 AM Slot (fires between 06:00 and 06:59 AM)
-    if (hours >= 6 && hours < 8 && prefs.dailyBulletin !== false) {
-      const morningSent = localStorage.getItem(`vidyalayam_sched_06am_${todayKey}`);
-      if (!morningSent) {
-        localStorage.setItem(`vidyalayam_sched_06am_${todayKey}`, 'true');
-        // Fetch top headline if available
+    const isWithinWindow = (timeStr: string, windowMinutes = 120): boolean => {
+      const { hour, minute } = parseTimeHHMM(timeStr, '06:00');
+      const target = hour * 60 + minute;
+      return totalMinutes >= target && totalMinutes < target + windowMinutes;
+    };
+
+    // 1. Morning Daily News Slot
+    const morningSlot = config.slots.morning_news;
+    if (morningSlot?.enabled && prefs.dailyBulletin !== false && isWithinWindow(morningSlot.time)) {
+      const morningKey = `vidyalayam_sched_morning_${todayKey}_${morningSlot.time}`;
+      if (!localStorage.getItem(morningKey)) {
+        localStorage.setItem(morningKey, 'true');
         fetch(apiUrl('/api/daily-news'))
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => {
             const topItem = data?.bulletin?.items?.[0];
-            const headline = topItem?.headline || 'શિક્ષણ અને સામાન્ય જ્ઞાનના આજના મહત્વના દૈનિક સમાચાર';
-            sendNotification('📰 દૈનિક તાજા સમાચાર • વિદ્યાલયમ', `${headline}. સવારની પ્રાર્થના & સમાચાર તૈયાર છે.`, 'daily');
+            const headline = topItem?.headline || morningSlot.body;
+            sendNotification(morningSlot.title, headline, 'daily');
           })
           .catch(() => {
-            sendNotification('📰 દૈનિક તાજા સમાચાર • વિદ્યાલયમ', 'આજના શિક્ષણ, વિજ્ઞાન અને જ્ઞાનવર્ધક તાજા સમાચાર ઉપલબ્ધ છે.', 'daily');
+            sendNotification(morningSlot.title, morningSlot.body, 'daily');
           });
       }
     }
 
-    // 2. Afternoon 02:00 PM Slot (14:00 - 15:00)
-    if (hours >= 14 && hours < 16 && prefs.dailyBulletin !== false) {
-      const afternoonSent = localStorage.getItem(`vidyalayam_sched_02pm_${todayKey}`);
-      if (!afternoonSent) {
-        localStorage.setItem(`vidyalayam_sched_02pm_${todayKey}`, 'true');
-        sendNotification(
-          '💡 બપોરનું સામાન્ય જ્ઞાન & પ્રશ્નોત્તરી',
-          'આજના ૧૨ રોચક તથ્યો અને ૨૦ પાઠ્યપુસ્તક પ્રશ્નોત્તરી વિદ્યાલયમ પોર્ટલ પર અપડેટ થઈ ગઈ છે.',
-          'daily'
-        );
+    // 2. Afternoon Knowledge & Quiz Slot
+    const afternoonSlot = config.slots.afternoon_knowledge;
+    if (afternoonSlot?.enabled && prefs.dailyBulletin !== false && isWithinWindow(afternoonSlot.time)) {
+      const afternoonKey = `vidyalayam_sched_afternoon_${todayKey}_${afternoonSlot.time}`;
+      if (!localStorage.getItem(afternoonKey)) {
+        localStorage.setItem(afternoonKey, 'true');
+        sendNotification(afternoonSlot.title, afternoonSlot.body, 'daily');
       }
     }
 
-    // 3. Evening 06:00 PM Slot (18:00 - 19:30)
-    if (hours >= 18 && hours < 20) {
-      const eveningSent = localStorage.getItem(`vidyalayam_sched_06pm_${todayKey}`);
-      if (!eveningSent) {
-        localStorage.setItem(`vidyalayam_sched_06pm_${todayKey}`, 'true');
-        sendNotification(
-          '🌆 સાંજનું શાળા પરિપત્ર & પરીક્ષા બુલેટિન',
-          'આવતીકાલના શૈક્ષણિક આયોજન, પરિપત્રો અને એકમ કસોટીની વિગતો ચકાસો.',
-          'general'
-        );
+    // 3. Evening School Circular & Bulletin Slot (OFF by default — only fires if Admin enables it)
+    const eveningSlot = config.slots.evening_bulletin;
+    if (eveningSlot?.enabled === true && prefs.dailyBulletin !== false && isWithinWindow(eveningSlot.time)) {
+      const eveningKey = `vidyalayam_sched_evening_${todayKey}_${eveningSlot.time}`;
+      if (!localStorage.getItem(eveningKey)) {
+        localStorage.setItem(eveningKey, 'true');
+        sendNotification(eveningSlot.title, eveningSlot.body, 'general');
       }
     }
   } catch (err) {
@@ -485,6 +489,10 @@ export function runScheduledNotificationCheck(): void {
  */
 export function checkUpcomingExamReminders(exams: any[]): void {
   if (!Array.isArray(exams) || exams.length === 0) return;
+
+  const config = getCachedAutoNotificationSettings();
+  if (!config.slots.exam_reminder?.enabled) return;
+
   const now = Date.now();
 
   for (const ex of exams) {
@@ -498,7 +506,7 @@ export function checkUpcomingExamReminders(exams: any[]): void {
       if (!sessionStorage.getItem(alertKey)) {
         sessionStorage.setItem(alertKey, 'true');
         sendNotification(
-          '⏳ પરીક્ષા શરૂ થવામાં ૫ મિનિટ બાકી!',
+          config.slots.exam_reminder.title || '⏳ પરીક્ષા શરૂ થવામાં ૫ મિનિટ બાકી!',
           `${ex.subjectName || 'વિષય'} પરીક્ષા (${ex.title}) ૫ મિનિટમાં શરૂ થશે. પોર્ટલ પર તૈયાર રહો!`,
           'exam'
         );

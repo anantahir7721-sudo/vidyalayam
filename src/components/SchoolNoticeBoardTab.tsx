@@ -364,49 +364,34 @@ export const SchoolNoticeBoardTab: React.FC<SchoolNoticeBoardTabProps> = ({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Top Banner & Location Bar */}
-      <div className="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-600/5 border border-amber-300/40 dark:border-amber-500/20 shadow-md relative overflow-hidden space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3.5">
+      {/* Minimal Header & Date */}
+      <div className="rounded-2xl p-4 sm:p-5 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             {onBack && (
               <button
                 type="button"
                 onClick={onBack}
-                className="p-2.5 rounded-2xl bg-white dark:bg-white/10 hover:bg-slate-100 dark:hover:bg-white/20 text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 transition-colors shadow-xs cursor-pointer"
+                className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shrink-0"
                 title="પાછા જાઓ"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
             )}
 
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center shadow-lg shrink-0">
-              <Bell className="w-6 h-6 animate-bounce" />
-            </div>
-
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                <span>📢 શાળા નોટિસ બોર્ડ</span>
-                <span className="text-xs font-normal text-slate-500 dark:text-slate-400 font-sans hidden sm:inline">
-                  (School Notice Board)
-                </span>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white truncate">
+                શાળા નોટિસ બોર્ડ
               </h1>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                પરિપત્રો, બોર્ડ સૂચનાઓ, વિજ્ઞાન મેળો, શિષ્યવૃત્તિ અને શૈક્ષણિક જાહેરાતો
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                પરિપત્રો, શિષ્યવૃત્તિ અને શૈક્ષણિક જાહેરાતો
               </p>
             </div>
           </div>
 
-          {/* Bulletin Date & Time Stamp */}
-          <div className="bg-white/80 dark:bg-[#121921]/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-amber-200 dark:border-white/10 text-xs shrink-0 shadow-sm flex items-center gap-3">
-            <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">
-                નોટિસ બોર્ડ તારીખ
-              </div>
-              <div className="font-black text-slate-900 dark:text-white">
-                {noticeData.bulletinDate} • {noticeData.lastUpdatedTime}
-              </div>
-            </div>
+          <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 shrink-0 tabular-nums">
+            <Calendar className="w-3.5 h-3.5 text-[#9d512d] dark:text-[#f59c73] shrink-0" />
+            <span>{noticeData.bulletinDate} · {noticeData.lastUpdatedTime}</span>
           </div>
         </div>
 

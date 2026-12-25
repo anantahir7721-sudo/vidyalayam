@@ -108,12 +108,41 @@ export function requestDisableBatteryOptimization(): void {
 }
 
 /**
- * Trigger native scheduling of routine background alarms (06:00 AM, 02:00 PM, 06:00 PM)
+ * Trigger native scheduling of routine background alarms using Admin-configured settings
  */
 export function scheduleNativeRoutineAlarms(): void {
   if (isNativeAndroid()) {
     try {
-      window.AndroidBridge?.scheduleAllRoutineAlarms?.();
+      const bridge = window.AndroidBridge;
+      if (bridge?.syncAutoNotificationSchedule) {
+        const raw = typeof localStorage !== 'undefined'
+          ? localStorage.getItem('vidyalayam_auto_notification_settings')
+          : null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const slotsObj = parsed?.slots || {};
+          const slotList = [
+            slotsObj.morning_news,
+            slotsObj.afternoon_knowledge,
+            slotsObj.evening_bulletin,
+          ]
+            .filter(Boolean)
+            .map((s: any) => {
+              const parts = String(s.time || '06:00').split(':');
+              return {
+                slot: s.nativeSlotKey,
+                enabled: Boolean(s.enabled),
+                hour: Math.min(23, Math.max(0, parseInt(parts[0], 10) || 0)),
+                minute: Math.min(59, Math.max(0, parseInt(parts[1], 10) || 0)),
+                title: s.title || '',
+                body: s.body || '',
+              };
+            });
+          bridge.syncAutoNotificationSchedule(JSON.stringify({ slots: slotList }));
+          return;
+        }
+      }
+      bridge?.scheduleAllRoutineAlarms?.();
     } catch (e) {
       console.warn('[Notifications] scheduleAllRoutineAlarms failed:', e);
     }

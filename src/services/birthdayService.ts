@@ -1,6 +1,11 @@
 import { Student, Staff, School } from '../types';
 import { createAppNotification } from './notificationService';
 import { sendNotification } from '../utils/notificationUtils';
+import {
+  getCachedAutoNotificationSettings,
+  getCurrentISTClock,
+  parseTimeHHMM,
+} from './autoNotificationConfigService';
 
 export interface ParsedDate {
   day: number;
@@ -489,6 +494,18 @@ export async function checkAndDispatchBirthdayNotification(
 ): Promise<boolean> {
   try {
     if (!school || !school.id) return false;
+
+    const autoConfig = getCachedAutoNotificationSettings();
+    const bdaySlot = autoConfig.slots.birthday_alert;
+    if (!bdaySlot?.enabled) {
+      return false;
+    }
+
+    const { totalMinutes } = getCurrentISTClock();
+    const { hour, minute } = parseTimeHHMM(bdaySlot.time, '08:00');
+    if (totalMinutes < hour * 60 + minute) {
+      return false;
+    }
 
     const today = getAuthoritativeISTDate();
     const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;

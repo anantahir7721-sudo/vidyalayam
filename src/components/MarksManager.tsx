@@ -577,27 +577,12 @@ export const MarksManager: React.FC<MarksManagerProps> = ({
           {/* Top Banner: Single Exam Focus (Ekam Kasoti - 1) */}
           <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-white/10 shadow-lg relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500 text-slate-950 uppercase tracking-wide">
-                {EXAM_NAME}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
-                શૈક્ષણિક વર્ષ: {ACADEMIC_YEAR}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10">
-                કુલ ગુણ: {currentTotalMaxMarks}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60 flex items-center gap-1">
-                <Users className="w-3 h-3 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                <span>મલ્ટિ-ડિવાઇસ લાઇવ સિંક</span>
-              </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+          <div className="space-y-1 min-w-0">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight">
               {EXAM_TITLE_GUJARATI} – ગુણાંકન પત્રક
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300">
-              શાળા: <strong className="text-slate-900 dark:text-white">{school.schoolName}</strong> • DISE કોડ: <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">{school.diseCode}</span> • {school.district}
+            <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {EXAM_NAME} · {ACADEMIC_YEAR} · કુલ ગુણ {currentTotalMaxMarks} · {school.schoolName}
             </p>
           </div>
 
@@ -640,10 +625,10 @@ export const MarksManager: React.FC<MarksManagerProps> = ({
       <div className="glass-panel rounded-3xl border border-[#E2E8F0] dark:border-white/10 p-4 sm:p-5 shadow-lg space-y-4">
         {/* Step 1: Standard Selector with Standard 12 */}
         <div>
-          <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-[#a99f91] mb-2">
-            પગલું ૧: ધોરણ પસંદ કરો (Step 1: Select Standard)
+          <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
+            ધોરણ પસંદ કરો
           </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(['9', '10', '11', '12'] as const).map((std) => {
               const isSelected = selectedStandard === std;
               const count = students.filter((s) => String(s.standard) === std).length;
@@ -653,15 +638,15 @@ export const MarksManager: React.FC<MarksManagerProps> = ({
                   id={`btn-select-std-${std}`}
                   type="button"
                   onClick={() => setSelectedStandard(std)}
-                  className={`flex flex-col items-center justify-center p-3.5 rounded-2xl border transition-all touch-manipulation min-h-[60px] ${
+                  className={`flex flex-col items-center justify-center py-2.5 px-3 rounded-xl border transition-colors touch-manipulation cursor-pointer ${
                     isSelected
-                      ? 'btn-terracotta border-transparent text-white shadow-lg ring-2 ring-[#C45A2D]/40 font-extrabold'
-                      : 'glass-card border-[#E2E8F0] dark:border-white/10 text-slate-600 dark:text-[#a99f91] hover:border-[#C45A2D]/40 hover:text-slate-900 dark:hover:text-[#e4ded6] font-semibold'
+                      ? 'bg-[#9d512d] border-[#9d512d] text-white font-bold'
+                      : 'bg-white dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-[#9d512d]/50 font-semibold'
                   }`}
                 >
-                  <span className="text-base sm:text-lg">ધોરણ {std}</span>
-                  <span className="text-[11px] opacity-80 font-normal">
-                    {count} વિદ્યાર્થીઓ ({count} Enrolled)
+                  <span className="text-sm sm:text-base">ધોરણ {std}</span>
+                  <span className="text-[11px] opacity-80 font-normal tabular-nums">
+                    {count} વિદ્યાર્થી
                   </span>
                 </button>
               );
@@ -672,11 +657,11 @@ export const MarksManager: React.FC<MarksManagerProps> = ({
         {/* Step 2: Subject Selector for selected standard */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-[#a99f91]">
-              પગલું ૨: વિષય પસંદ કરો (Step 2: Select Subject)
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+              વિષય પસંદ કરો
             </label>
-            <span className="text-[11px] text-[#C45A2D] dark:text-[#f59c73] font-medium">
-              ધોરણ {selectedStandard} ના વિષયો ({availableSubjects.length})
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              {availableSubjects.length} વિષય
             </span>
           </div>
 
@@ -768,54 +753,48 @@ export const MarksManager: React.FC<MarksManagerProps> = ({
           {/* Search box */}
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+              <input
               id="input-search-marks-students"
               type="text"
-              placeholder="વિદ્યાર્થીનું નામ શોધો (Search Student Name)..."
+              placeholder="વિદ્યાર્થીનું નામ શોધો..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 rounded-lg pl-9 pr-3 py-2 text-xs focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+              className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 rounded-lg pl-9 pr-3 py-2 text-xs focus:ring-1 focus:ring-[#9d512d] focus:border-[#9d512d]"
             />
           </div>
         </div>
 
         {/* Auto-save status and student counts */}
         <div className="flex flex-wrap items-center gap-2.5 justify-end shrink-0">
-          {/* Live Auto-Save Status Badge */}
           <div
             id="status-autosave-badge"
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+            className={`flex items-center gap-1.5 text-xs font-medium ${
               autoSaveStatus === 'saving'
-                ? 'bg-amber-100 dark:bg-amber-950/70 border-amber-300 dark:border-amber-800/80 text-amber-900 dark:text-amber-300'
-                : autoSaveStatus === 'saved'
-                ? 'bg-emerald-100 dark:bg-emerald-950/70 border-emerald-300 dark:border-emerald-800/80 text-emerald-900 dark:text-emerald-300'
+                ? 'text-amber-700 dark:text-amber-400'
                 : autoSaveStatus === 'error'
-                ? 'bg-red-100 dark:bg-red-950/70 border-red-300 dark:border-red-800/80 text-red-900 dark:text-red-300'
-                : 'bg-slate-100 dark:bg-slate-900/90 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                ? 'text-red-600 dark:text-red-400'
+                : 'text-emerald-700 dark:text-emerald-400'
             }`}
           >
             {autoSaveStatus === 'saving' ? (
               <>
-                <Loader2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 animate-spin shrink-0" />
-                <span>સાચવી રહ્યું છે... (Saving)</span>
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                <span>સાચવાય છે...</span>
               </>
             ) : autoSaveStatus === 'saved' ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>
-                  {lastSavedTime ? `આપોઆપ સાચવાઈ ગયું (${lastSavedTime})` : 'બધા ગુણ સાચવેલ છે (Auto-saved)'}
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span className="tabular-nums">
+                  {lastSavedTime ? `સાચવાયું · ${lastSavedTime}` : 'સાચવેલ છે'}
                 </span>
               </>
             ) : autoSaveStatus === 'error' ? (
               <>
-                <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" />
-                <span>ઓટો-સેવમાં ક્ષતિ આવી</span>
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <span>ઓટો-સેવ ક્ષતિ</span>
               </>
             ) : (
-              <>
-                <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse shrink-0"></span>
-                <span>ઓટો-સેવ સક્રિય છે (Auto-save Active)</span>
-              </>
+              <span>ઓટો-સેવ ચાલુ</span>
             )}
           </div>
 

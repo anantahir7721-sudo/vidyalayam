@@ -539,6 +539,15 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void syncAutoNotificationSchedule(final String configJson) {
+            try {
+                NotificationAlarmReceiver.saveConfigAndReschedule(MainActivity.this, configJson);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        @JavascriptInterface
         public boolean isBatteryOptimizationIgnored() {
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

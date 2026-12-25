@@ -235,6 +235,17 @@
       },
       "required": ["isPromotionEnabled", "currentAcademicYear", "targetAcademicYear", "updatedAt"]
     },
+    "PlatformAutoNotificationSettings": {
+      "title": "PlatformAutoNotificationSettings",
+      "description": "Global Admin-controlled auto notification toggles, IST send times, and custom titles/bodies",
+      "type": "object",
+      "properties": {
+        "slots": { "type": "object" },
+        "updatedAt": { "type": "string" },
+        "updatedBy": { "type": "string" }
+      },
+      "required": ["slots", "updatedAt"]
+    },
     "DropboxRecord": {
       "title": "DropboxRecord",
       "description": "Global student transfer and dropout dropbox record searchable across schools for import",

@@ -1,6 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, ShieldCheck, Clock, Award, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Bell, ShieldCheck, Clock, Award, CheckCircle2 } from 'lucide-react';
 import { requestNotificationPermission, sendNotification } from '../utils/notificationUtils';
+import {
+  AUTO_NOTIF_SLOT_ORDER,
+  formatTimeDisplayGu,
+  getCachedAutoNotificationSettings,
+} from '../services/autoNotificationConfigService';
 
 interface FirstLaunchPermissionModalProps {
   schoolName?: string;
@@ -18,13 +23,12 @@ export const FirstLaunchPermissionModal: React.FC<FirstLaunchPermissionModalProp
     try {
       const alreadyHandled = localStorage.getItem('vidyalayam_first_launch_done');
       if (!alreadyHandled) {
-        // Small delay to let the app finish rendering smoothly
         const timer = setTimeout(() => {
           setIsOpen(true);
         }, 1200);
         return () => clearTimeout(timer);
       }
-    } catch (e) {}
+    } catch {}
   }, []);
 
   const handleAllowPermissions = async () => {
@@ -34,14 +38,14 @@ export const FirstLaunchPermissionModal: React.FC<FirstLaunchPermissionModalProp
       localStorage.setItem('vidyalayam_first_launch_done', 'true');
       if (result === 'granted') {
         await sendNotification(
-          '🎉 વિદ્યાલયમમાં આપનું હાર્દિક સ્વાગત છે!',
-          `${schoolName} ની તમામ જરૂરી સૂચનાઓ સક્રિય થઈ ગઈ છે.`,
+          'વિદ્યાલયમમાં આપનું સ્વાગત છે',
+          `${schoolName} ની સૂચનાઓ સક્રિય થઈ ગઈ છે.`,
           'general'
         );
       }
       setIsOpen(false);
       onComplete?.();
-    } catch (e) {
+    } catch {
       localStorage.setItem('vidyalayam_first_launch_done', 'true');
       setIsOpen(false);
       onComplete?.();
@@ -53,80 +57,74 @@ export const FirstLaunchPermissionModal: React.FC<FirstLaunchPermissionModalProp
   const handleDismiss = () => {
     try {
       localStorage.setItem('vidyalayam_first_launch_done', 'true');
-    } catch (e) {}
+    } catch {}
     setIsOpen(false);
     onComplete?.();
   };
 
   if (!isOpen) return null;
 
+  const autoConfig = getCachedAutoNotificationSettings();
+  const activeTimedSlots = AUTO_NOTIF_SLOT_ORDER
+    .map((id) => autoConfig.slots[id])
+    .filter((slot) => slot && slot.enabled && slot.hasTimePicker);
+
   return (
-    <div className="fixed inset-0 z-[200] overflow-y-auto p-3 sm:p-6 flex items-start sm:items-center justify-center bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md my-auto bg-white dark:bg-slate-900 border border-amber-500/30 rounded-3xl shadow-2xl p-6 sm:p-7 text-center space-y-5 text-slate-800 dark:text-slate-100">
-        
-        {/* Animated Icon */}
-        <div className="mx-auto w-16 h-16 rounded-3xl bg-gradient-to-tr from-amber-500 to-orange-500 flex items-center justify-center text-white shadow-lg shadow-amber-500/25 ring-8 ring-amber-500/15 animate-bounce">
-          <Bell className="w-8 h-8" />
+    <div className="fixed inset-0 z-[200] overflow-y-auto p-4 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+      <div className="relative w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-6 text-center space-y-5 text-slate-800 dark:text-slate-100">
+        <div className="mx-auto w-12 h-12 rounded-2xl bg-[#9d512d]/10 dark:bg-[#9d512d]/20 flex items-center justify-center text-[#9d512d] dark:text-[#f59c73]">
+          <Bell className="w-6 h-6" />
         </div>
 
-        {/* Title & Welcome */}
-        <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold font-mono px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>પ્રથમ વખત સેટઅપ • First Launch</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-            વિદ્યાલયમમાં આપનું સ્વાગત છે!
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            સૂચના પરવાનગી
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-            મહત્વપૂર્ણ શાળા પરિપત્રો અને સમયસરની સૂચનાઓ માટે જરૂરી પરવાનગી આપો.
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            શાળા પરિપત્રો અને પરીક્ષાની સમયસર માહિતી મેળવવા માટે પરવાનગી આપો.
           </p>
         </div>
 
-        {/* Highlights */}
-        <div className="space-y-2.5 text-left bg-slate-50 dark:bg-slate-800/60 p-4 rounded-2xl border border-slate-200 dark:border-white/10 text-xs">
-          <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
-            <Clock className="w-4 h-4 text-amber-500 shrink-0" />
-            <span>🌅 <strong>સવારે ૦૬:૦૦ વાગ્યે:</strong> દૈનિક તાજા સમાચાર & પ્રાર્થના</span>
-          </div>
-          <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
-            <Clock className="w-4 h-4 text-sky-500 shrink-0" />
-            <span>☀️ <strong>બપોરે ૦૨:૦૦ વાગ્યે:</strong> ૨૦ પ્રશ્નોત્તરી & જાણવા જેવું</span>
-          </div>
-          <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
-            <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
-            <span>🌆 <strong>સાંજે ૦૬:૦૦ વાગ્યે:</strong> પરિપત્રો & આવતીકાલના એલર્ટ્સ</span>
-          </div>
-          <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
-            <Award className="w-4 h-4 text-purple-500 shrink-0" />
-            <span>⏳ <strong>પરીક્ષા સૂચનાઓ:</strong> સમયપત્રક અને ૫ મિનિટ પહેલાં રિમાઇન્ડર</span>
-          </div>
+        <div className="space-y-2 text-left bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 text-xs">
+          {activeTimedSlots.map((slot) => (
+            <div key={slot.id} className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
+              <Clock className="w-3.5 h-3.5 text-[#9d512d] dark:text-[#f59c73] shrink-0" />
+              <span className="tabular-nums">
+                <strong>{formatTimeDisplayGu(slot.time)}:</strong> {slot.label}
+              </span>
+            </div>
+          ))}
+          {autoConfig.slots.exam_reminder?.enabled && (
+            <div className="flex items-center gap-2.5 text-slate-700 dark:text-slate-300">
+              <Award className="w-3.5 h-3.5 text-[#9d512d] dark:text-[#f59c73] shrink-0" />
+              <span>પરીક્ષા શરૂ થતાં પહેલાં રિમાઇન્ડર</span>
+            </div>
+          )}
         </div>
 
-        {/* Action Buttons */}
-        <div className="space-y-2 pt-1">
+        <div className="space-y-2">
           <button
             type="button"
             onClick={handleAllowPermissions}
             disabled={isProcessing}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold text-sm shadow-lg shadow-amber-600/25 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[#9d512d] hover:bg-[#844123] text-white font-bold text-xs transition-colors disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span>{isProcessing ? 'પરવાનગી મેળવી રહ્યું છે...' : 'તમામ જરૂરી પરવાનગી આપો (Allow)'}</span>
+            <span>{isProcessing ? 'પરવાનગી મેળવી રહ્યું છે...' : 'પરવાનગી આપો'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleDismiss}
-            className="w-full py-2.5 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors font-medium cursor-pointer"
+            className="w-full py-2 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors font-medium cursor-pointer"
           >
-            પછીથી (Later)
+            પછીથી
           </button>
         </div>
 
-        <div className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center justify-center gap-1">
+        <div className="text-[11px] text-slate-400 dark:text-slate-500 flex items-center justify-center gap-1.5">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-          <span>આપની માહિતી ૧૦૦% સુરક્ષિત અને ગુપ્ત રહે છે</span>
+          <span>માહિતી સંપૂર્ણ સુરક્ષિત રહે છે</span>
         </div>
       </div>
     </div>

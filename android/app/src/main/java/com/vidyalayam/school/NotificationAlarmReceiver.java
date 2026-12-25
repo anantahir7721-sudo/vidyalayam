@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.os.Build;
@@ -14,16 +15,21 @@ import android.os.PowerManager;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import java.util.Calendar;
 
 /**
  * Background Alarm Receiver for Vidyalayam.
- * Delivers routine notifications ON TIME (06:00 AM, 02:00 PM, 06:00 PM)
- * even when the application is completely closed or device is in sleep/idle mode.
+ * Delivers Admin-configured routine notifications on time even when the app is closed.
+ * Reads enabled flag, hour, minute, title, and body from SharedPreferences synced by the web app.
+ * Note: evening_06pm is disabled by default unless explicitly enabled by Admin.
  */
 public class NotificationAlarmReceiver extends BroadcastReceiver {
 
     private static final String TAG = "VidyalayamAlarm";
+    public static final String PREFS_NAME = "vidyalayam_auto_notif_prefs";
+
     public static final String ACTION_ROUTINE_NOTIFICATION = "com.vidyalayam.school.ROUTINE_NOTIFICATION";
     public static final String EXTRA_SLOT = "extra_notification_slot";
 
@@ -42,12 +48,11 @@ public class NotificationAlarmReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         Log.d(TAG, "NotificationAlarmReceiver received action: " + action);
 
-        // WakeLock to guarantee execution during deep sleep
         PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
         PowerManager.WakeLock wakeLock = null;
         if (pm != null) {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vidyalayam:routine_alarm_wakelock");
-            wakeLock.acquire(10000); // 10 seconds max
+            wakeLock.acquire(10000);
         }
 
         try {
@@ -55,25 +60,26 @@ public class NotificationAlarmReceiver extends BroadcastReceiver {
                 Intent.ACTION_MY_PACKAGE_REPLACED.equals(action) ||
                 "android.intent.action.QUICKBOOT_POWERON".equals(action) ||
                 "com.htc.intent.action.QUICKBOOT_POWERON".equals(action)) {
-                // Re-register all alarms on reboot or app update
                 scheduleAllRoutineAlarms(context);
                 return;
             }
 
             if (ACTION_ROUTINE_NOTIFICATION.equals(action)) {
                 String slot = intent.getStringExtra(EXTRA_SLOT);
-                if (slot == null) slot = SLOT_AFTERNOON_02PM;
+                if (slot == null) return;
+
+                if (!isSlotEnabled(context, slot)) {
+                    Log.d(TAG, "Slot " + slot + " is disabled by Admin. Cancelling and skipping.");
+                    cancelRoutineAlarm(context, slot);
+                    return;
+                }
 
                 dispatchSlotNotification(context, slot);
 
-                // Immediately re-arm this slot for the next day at the exact same hour
-                if (SLOT_MORNING_06AM.equals(slot)) {
-                    scheduleRoutineAlarm(context, SLOT_MORNING_06AM, 6, 0);
-                } else if (SLOT_AFTERNOON_02PM.equals(slot)) {
-                    scheduleRoutineAlarm(context, SLOT_AFTERNOON_02PM, 14, 0);
-                } else if (SLOT_EVENING_06PM.equals(slot)) {
-                    scheduleRoutineAlarm(context, SLOT_EVENING_06PM, 18, 0);
-                }
+                // Re-arm for tomorrow using the latest Admin-configured time
+                int hour = getSlotHour(context, slot);
+                int minute = getSlotMinute(context, slot);
+                scheduleRoutineAlarm(context, slot, hour, minute);
             }
         } catch (Exception e) {
             Log.e(TAG, "Error handling alarm event", e);
@@ -87,32 +93,129 @@ public class NotificationAlarmReceiver extends BroadcastReceiver {
     }
 
     /**
-     * Build and present the native notification in the Android system tray
+     * Save Admin-configured schedule JSON from JS bridge and immediately re-sync all alarms.
      */
+    public static void saveConfigAndReschedule(Context context, String configJson) {
+        if (context == null || configJson == null || configJson.trim().isEmpty()) return;
+        try {
+            JSONObject root = new JSONObject(configJson);
+            JSONArray slots = root.optJSONArray("slots");
+            if (slots == null) return;
+
+            SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+            SharedPreferences.Editor editor = prefs.edit();
+
+            for (int i = 0; i < slots.length(); i++) {
+                JSONObject item = slots.optJSONObject(i);
+                if (item == null) continue;
+                String slot = item.optString("slot", "");
+                if (slot.isEmpty()) continue;
+
+                boolean enabled = item.optBoolean("enabled", getDefaultEnabled(slot));
+                int hour = clamp(item.optInt("hour", getDefaultHour(slot)), 0, 23);
+                int minute = clamp(item.optInt("minute", getDefaultMinute(slot)), 0, 59);
+                String title = item.optString("title", "");
+                String body = item.optString("body", "");
+
+                editor.putBoolean(slot + "_enabled", enabled);
+                editor.putInt(slot + "_hour", hour);
+                editor.putInt(slot + "_minute", minute);
+                if (!title.isEmpty()) editor.putString(slot + "_title", title);
+                if (!body.isEmpty()) editor.putString(slot + "_body", body);
+            }
+
+            editor.apply();
+            scheduleAllRoutineAlarms(context);
+            Log.d(TAG, "Auto notification schedule synced from Admin config.");
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to parse auto notification config JSON", e);
+        }
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static boolean getDefaultEnabled(String slot) {
+        // Evening school bulletin notification is OFF by default
+        if (SLOT_EVENING_06PM.equals(slot)) return false;
+        if (SLOT_MORNING_06AM.equals(slot)) return true;
+        if (SLOT_AFTERNOON_02PM.equals(slot)) return true;
+        return false;
+    }
+
+    private static int getDefaultHour(String slot) {
+        if (SLOT_MORNING_06AM.equals(slot)) return 6;
+        if (SLOT_AFTERNOON_02PM.equals(slot)) return 14;
+        if (SLOT_EVENING_06PM.equals(slot)) return 18;
+        return 8;
+    }
+
+    private static int getDefaultMinute(String slot) {
+        return 0;
+    }
+
+    public static boolean isSlotEnabled(Context context, String slot) {
+        if (context == null || slot == null) return false;
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return prefs.getBoolean(slot + "_enabled", getDefaultEnabled(slot));
+    }
+
+    public static int getSlotHour(Context context, String slot) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return clamp(prefs.getInt(slot + "_hour", getDefaultHour(slot)), 0, 23);
+    }
+
+    public static int getSlotMinute(Context context, String slot) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return clamp(prefs.getInt(slot + "_minute", getDefaultMinute(slot)), 0, 59);
+    }
+
+    private static String getSlotTitle(Context context, String slot) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String saved = prefs.getString(slot + "_title", "");
+        if (saved != null && !saved.trim().isEmpty()) return saved;
+
+        if (SLOT_MORNING_06AM.equals(slot)) {
+            return "📰 દૈનિક તાજા સમાચાર • વિદ્યાલયમ";
+        } else if (SLOT_AFTERNOON_02PM.equals(slot)) {
+            return "💡 બપોરનું સામાન્ય જ્ઞાન & જાણવા જેવું • વિદ્યાલયમ";
+        } else if (SLOT_EVENING_06PM.equals(slot)) {
+            return "સાંજનું શાળા પરિપત્ર & બુલેટિન • વિદ્યાલયમ";
+        }
+        return "વિદ્યાલયમ સૂચના";
+    }
+
+    private static String getSlotBody(Context context, String slot) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        String saved = prefs.getString(slot + "_body", "");
+        if (saved != null && !saved.trim().isEmpty()) return saved;
+
+        if (SLOT_MORNING_06AM.equals(slot)) {
+            return "આજના શિક્ષણ અને સામાન્ય જ્ઞાનના તાજા સમાચાર તથા પ્રેરક સુવિચાર ઉપલબ્ધ છે.";
+        } else if (SLOT_AFTERNOON_02PM.equals(slot)) {
+            return "આજના રોચક તથ્યો, સુવિચાર અને પાઠ્યપુસ્તક પ્રશ્નોત્તરી અપડેટ થઈ ગઈ છે. સમયસર ચકાસો.";
+        } else if (SLOT_EVENING_06PM.equals(slot)) {
+            return "આવતીકાલના શૈક્ષણિક આયોજન, પરિપત્રો અને પરીક્ષાની વિગતો ઉપલબ્ધ છે.";
+        }
+        return "નવી શૈક્ષણિક વિગતો ઉપલબ્ધ છે.";
+    }
+
     private void dispatchSlotNotification(Context context, String slot) {
         ensureNotificationChannel(context);
 
-        String title;
-        String body;
-        String navType = "daily";
+        String title = getSlotTitle(context, slot);
+        String body = getSlotBody(context, slot);
+        String navType = SLOT_EVENING_06PM.equals(slot) ? "general" : "daily";
         int notificationId;
 
         if (SLOT_MORNING_06AM.equals(slot)) {
-            title = "📰 દૈનિક તાજા સમાચાર • વિદ્યાલયમ";
-            body = "આજના શિક્ષણ અને સામાન્ય જ્ઞાનના તાજા સમાચાર તથા પ્રેરક સુવિચાર ઉપલબ્ધ છે.";
             notificationId = 1006;
         } else if (SLOT_AFTERNOON_02PM.equals(slot)) {
-            title = "💡 બપોરનું સામાન્ય જ્ઞાન & જાણવા જેવું • વિદ્યાલયમ";
-            body = "આજના રોચક તથ્યો, સુવિચાર અને પાઠ્યપુસ્તક પ્રશ્નોત્તરી અપડેટ થઈ ગઈ છે. સમયસર ચકાસો.";
             notificationId = 1014;
         } else if (SLOT_EVENING_06PM.equals(slot)) {
-            title = "🌆 સાંજનું શાળા પરિપત્ર & બુલેટિન • વિદ્યાલયમ";
-            body = "આવતીકાલના શૈક્ષણિક આયોજન, પરિપત્રો અને પરીક્ષાની વિગતો ઉપલબ્ધ છે.";
             notificationId = 1018;
-            navType = "general";
         } else {
-            title = "વિદ્યાલયમ સૂચના";
-            body = "નવી શૈક્ષણિક વિગતો ઉપલબ્ધ છે.";
             notificationId = 1099;
         }
 
@@ -163,27 +266,73 @@ public class NotificationAlarmReceiver extends BroadcastReceiver {
     }
 
     /**
-     * Schedule all 3 routine daily alarms (06:00 AM, 02:00 PM, 06:00 PM)
+     * Schedule enabled routine alarms and explicitly cancel disabled ones.
      */
     public static void scheduleAllRoutineAlarms(Context context) {
         if (context == null) return;
         try {
-            scheduleRoutineAlarm(context, SLOT_MORNING_06AM, 6, 0);
-            scheduleRoutineAlarm(context, SLOT_AFTERNOON_02PM, 14, 0);
-            scheduleRoutineAlarm(context, SLOT_EVENING_06PM, 18, 0);
-            Log.d(TAG, "All routine alarms (06:00 AM, 02:00 PM, 06:00 PM) scheduled successfully.");
+            String[] slots = new String[]{SLOT_MORNING_06AM, SLOT_AFTERNOON_02PM, SLOT_EVENING_06PM};
+            for (String slot : slots) {
+                if (isSlotEnabled(context, slot)) {
+                    scheduleRoutineAlarm(context, slot, getSlotHour(context, slot), getSlotMinute(context, slot));
+                } else {
+                    cancelRoutineAlarm(context, slot);
+                }
+            }
+            Log.d(TAG, "Routine alarms synced according to Admin configuration.");
         } catch (Exception e) {
-            Log.e(TAG, "Failed to schedule all routine alarms", e);
+            Log.e(TAG, "Failed to schedule routine alarms", e);
         }
     }
 
     /**
-     * Set exact alarm that allows wake-up while idle (Doze mode immune)
+     * Cancel an existing alarm for a slot and clear any active notification for it.
      */
+    public static void cancelRoutineAlarm(Context context, String slot) {
+        if (context == null || slot == null) return;
+        try {
+            AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (alarmManager == null) return;
+
+            Intent intent = new Intent(context, NotificationAlarmReceiver.class);
+            intent.setAction(ACTION_ROUTINE_NOTIFICATION);
+            intent.putExtra(EXTRA_SLOT, slot);
+
+            int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
+            }
+
+            PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                context,
+                getRequestCode(slot),
+                intent,
+                pendingFlags
+            );
+
+            alarmManager.cancel(pendingIntent);
+
+            if (SLOT_EVENING_06PM.equals(slot)) {
+                try {
+                    NotificationManagerCompat.from(context).cancel(1018);
+                } catch (Exception ignored) {}
+            }
+
+            Log.d(TAG, "Cancelled alarm for slot: " + slot);
+        } catch (Exception e) {
+            Log.e(TAG, "Error cancelling alarm for " + slot, e);
+        }
+    }
+
     public static void scheduleRoutineAlarm(Context context, String slot, int hour, int minute) {
         if (context == null) return;
 
         try {
+            if (!isSlotEnabled(context, slot)) {
+                cancelRoutineAlarm(context, slot);
+                return;
+            }
+
             AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
             if (alarmManager == null) return;
 
@@ -191,12 +340,11 @@ public class NotificationAlarmReceiver extends BroadcastReceiver {
             long nowMs = System.currentTimeMillis();
 
             calendar.setTimeInMillis(nowMs);
-            calendar.set(Calendar.HOUR_OF_DAY, hour);
-            calendar.set(Calendar.MINUTE, minute);
+            calendar.set(Calendar.HOUR_OF_DAY, clamp(hour, 0, 23));
+            calendar.set(Calendar.MINUTE, clamp(minute, 0, 59));
             calendar.set(Calendar.SECOND, 0);
             calendar.set(Calendar.MILLISECOND, 0);
 
-            // If this slot has already passed today, advance to tomorrow
             if (calendar.getTimeInMillis() <= nowMs) {
                 calendar.add(Calendar.DAY_OF_YEAR, 1);
             }
@@ -207,7 +355,6 @@ public class NotificationAlarmReceiver extends BroadcastReceiver {
             intent.setAction(ACTION_ROUTINE_NOTIFICATION);
             intent.putExtra(EXTRA_SLOT, slot);
 
-            int requestCode = getRequestCode(slot);
             int pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 pendingFlags |= PendingIntent.FLAG_IMMUTABLE;
@@ -215,15 +362,13 @@ public class NotificationAlarmReceiver extends BroadcastReceiver {
 
             PendingIntent pendingIntent = PendingIntent.getBroadcast(
                 context,
-                requestCode,
+                getRequestCode(slot),
                 intent,
                 pendingFlags
             );
 
-            // Cancel any old alarm first
             alarmManager.cancel(pendingIntent);
 
-            // Use setExactAndAllowWhileIdle for accurate firing through battery saver & doze mode
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (alarmManager.canScheduleExactAlarms()) {
                     alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent);

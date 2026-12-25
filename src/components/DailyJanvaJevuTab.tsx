@@ -245,42 +245,17 @@ export const DailyJanvaJevuTab: React.FC<DailyJanvaJevuTabProps> = ({
 
   return (
     <div className="space-y-5 animate-in fade-in duration-300">
-      {/* Top Banner & Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-950 via-stone-900 to-slate-950 dark:from-[#1b1f18] dark:via-[#1f2820] dark:to-[#0f140e] border border-amber-700/40 dark:border-amber-500/20 p-5 sm:p-7 shadow-xl text-white">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1.5 shadow-sm">
-                <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
-                આજનું જાણવા જેવું (Interesting Facts)
-              </span>
-              <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-white/90 border border-white/20 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
-                દરરોજ બપોરે ૧:૦૦ વાગ્યે ઓટો-અપડેટ
-              </span>
-              <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1.5">
-                <GraduationCap className="w-3.5 h-3.5" />
-                ધોરણ ૯ થી ૧૨ વિશેષ
-              </span>
-            </div>
-
-            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight flex items-center gap-2.5">
-              <Sparkles className="w-6 h-6 text-amber-400" />
-              રોજના ૧૨ રોમાંચક તથ્યો (12 Daily Facts)
+      {/* Minimal Header */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Lightbulb className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>આજનું જાણવા જેવું</span>
             </h2>
-
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300">
-              <span className="flex items-center gap-1.5 text-white font-semibold">
-                <Calendar className="w-3.5 h-3.5 text-amber-400" />
-                {bulletin.editionDate}
-              </span>
-              <span>•</span>
-              <span>વિજ્ઞાન, ગણિત, અવકાશ અને કુદરતના અદ્ભુત રહસ્યો</span>
-              <span>•</span>
-              <span className="text-amber-300 font-medium">રોજ ૧૨ નવા તથ્યો</span>
-            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {bulletin.editionDate} · ૧૨ રોમાંચક તથ્યો · ધોરણ ૯–૧૨
+            </p>
           </div>
 
           {/* Action Buttons */}
@@ -289,27 +264,27 @@ export const DailyJanvaJevuTab: React.FC<DailyJanvaJevuTabProps> = ({
             <button
               type="button"
               onClick={handleToggleListenJanva}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-md active:scale-[0.98] ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0 ${
                 ttsPlaying
-                  ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse'
-                  : 'bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black'
+                  ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                  : 'bg-[#9d512d] hover:bg-[#844223] text-white'
               }`}
-              title="Gemini AI ગુજરાતી અવાજમાં (કુદરતી માનવીય શિક્ષક વાણી) આજનું જાણવા જેવું સાંભળો"
+              title="ગુજરાતી અવાજમાં આજનું જાણવા જેવું સાંભળો"
             >
               {ttsLoading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>તૈયાર થઈ રહ્યું છે...</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>તૈયાર...</span>
                 </>
               ) : ttsPlaying ? (
                 <>
-                  <Square className="w-4 h-4 fill-current" />
+                  <Square className="w-3.5 h-3.5 fill-current" />
                   <span>રોકો</span>
                 </>
               ) : (
                 <>
-                  <Volume2 className="w-4 h-4" />
-                  <span>🔊 તથ્યો સાંભળો</span>
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>સાંભળો</span>
                 </>
               )}
             </button>
@@ -319,18 +294,18 @@ export const DailyJanvaJevuTab: React.FC<DailyJanvaJevuTabProps> = ({
               type="button"
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 active:scale-[0.98] text-white flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-amber-950/40 disabled:opacity-50"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 active:scale-[0.98] flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
               title="૧૨ તથ્યોની PDF ફાઈલ ડિવાઇસના Downloads ફોલ્ડરમાં સાચવો"
             >
               {isDownloadingPdf ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>ડાઉનલોડ થઈ રહી છે...</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>ડાઉનલોડ...</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-4 h-4 text-white" />
-                  <span>PDF ડાઉનલોડ</span>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>PDF</span>
                 </>
               )}
             </button>
@@ -339,18 +314,18 @@ export const DailyJanvaJevuTab: React.FC<DailyJanvaJevuTabProps> = ({
               type="button"
               onClick={handleSharePdfWhatsApp}
               disabled={isGeneratingPdf}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#25D366] hover:bg-[#20ba59] active:scale-[0.98] text-white flex items-center gap-2 transition-all cursor-pointer shadow-md shadow-emerald-900/40"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-75 whitespace-nowrap shrink-0"
               title="૧૨ તથ્યોની 1-Page PDF વોટ્સએપ ગ્રૂપમાં શેર કરો"
             >
               {isGeneratingPdf ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>PDF બની રહી છે...</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>PDF...</span>
                 </>
               ) : (
                 <>
-                  <WhatsAppIcon className="w-4 h-4 text-white" />
-                  <span>WhatsApp PDF શેર</span>
+                  <WhatsAppIcon className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
                 </>
               )}
             </button>
@@ -358,43 +333,38 @@ export const DailyJanvaJevuTab: React.FC<DailyJanvaJevuTabProps> = ({
             <button
               type="button"
               onClick={handleCopyBulletin}
-              className={`px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-sm ${
+              className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                 copied
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-white/10 hover:bg-white/15 text-white border border-white/20'
+                  : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
               }`}
             >
-              {copied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              <span>{copied ? 'કોપી થઈ ગયું!' : 'શેર / કોપી'}</span>
+              {copied ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copied ? 'કોપી થયું' : 'કોપી'}</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrint}
-              className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-[#C45A2D] hover:bg-[#b04f25] text-white flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
+              className="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Printer className="w-4 h-4" />
+              <Printer className="w-3.5 h-3.5" />
               <span>પ્રિન્ટ</span>
             </button>
           </div>
         </div>
 
         {shareFeedback && (
-          <div className="mt-3 p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-bold flex items-center gap-2 animate-in fade-in duration-200">
+          <div className="mt-3 p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2 animate-in fade-in duration-200">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{shareFeedback}</span>
           </div>
         )}
 
         {/* Daily Motto */}
-        <div className="mt-4 p-3.5 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center gap-3">
-          <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
-            <Lightbulb className="w-4 h-4" />
-          </div>
-          <p className="text-xs font-semibold text-amber-200">
-            {bulletin.dailyMotto || 'જ્ઞાન એ જ સર્વોચ્ચ શક્તિ છે — રોજ ૧૨ નવા તથ્યો શીખીને તમારા જ્ઞાનની ક્ષિતિજ વિસ્તારો!'}
-          </p>
-        </div>
+        <p className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
+          {bulletin.dailyMotto || 'જ્ઞાન એ જ સર્વોચ્ચ શક્તિ છે — રોજ ૧૨ નવા તથ્યો શીખીને તમારા જ્ઞાનની ક્ષિતિજ વિસ્તારો!'}
+        </p>
       </div>
 
       {/* Category Filter Pills */}

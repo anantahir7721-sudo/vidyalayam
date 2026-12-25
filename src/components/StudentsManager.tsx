@@ -1193,62 +1193,62 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
       </div>
 
       {/* Standard Counts Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
         {[
-          { label: 'ધોરણ 9', key: '9', count: counts.std9, color: 'border-blue-500/40 text-blue-600 dark:text-blue-400' },
-          { label: 'ધોરણ 10', key: '10', count: counts.std10, color: 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400' },
-          { label: 'ધોરણ 11', key: '11', count: counts.std11, color: 'border-purple-500/40 text-purple-600 dark:text-purple-400' },
-          { label: 'ધોરણ 12', key: '12', count: counts.std12, color: 'border-indigo-500/40 text-indigo-600 dark:text-indigo-400' },
-          { label: 'કુમાર / કન્યા', key: 'GENDER', count: `${counts.boys} / ${counts.girls}`, color: 'border-pink-500/40 text-pink-600 dark:text-pink-400', noFilter: true },
-          { label: 'કુલ સંખ્યા', key: 'ALL', count: counts.total, color: 'border-amber-500/40 text-amber-600 dark:text-amber-400' },
-        ].map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => {
-              if (!item.noFilter) {
-                setSelectedStandardFilter(selectedStandardFilter === item.key ? 'ALL' : item.key);
-              }
-            }}
-            className={`p-3.5 rounded-xl border text-left transition-all flex flex-col justify-between ${
-              selectedStandardFilter === item.key
-                ? 'bg-amber-50 dark:bg-slate-800 border-terracotta ring-2 ring-terracotta/40'
-                : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/15'
-            }`}
-          >
-            <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 flex justify-between items-center">
-              <span>{item.label}</span>
-            </div>
-            <div className="mt-2 flex items-baseline justify-between">
-              <span className={`text-2xl font-bold font-mono ${item.color.split(' ')[1]} ${item.color.split(' ')[2]}`}>
+          { label: 'ધોરણ 9', key: '9', count: counts.std9 },
+          { label: 'ધોરણ 10', key: '10', count: counts.std10 },
+          { label: 'ધોરણ 11', key: '11', count: counts.std11 },
+          { label: 'ધોરણ 12', key: '12', count: counts.std12 },
+          { label: 'કુમાર / કન્યા', key: 'GENDER', count: `${counts.boys} / ${counts.girls}`, noFilter: true },
+          { label: 'કુલ સંખ્યા', key: 'ALL', count: counts.total },
+        ].map((item) => {
+          const isActive = selectedStandardFilter === item.key && !item.noFilter;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => {
+                if (!item.noFilter) {
+                  setSelectedStandardFilter(selectedStandardFilter === item.key ? 'ALL' : item.key);
+                }
+              }}
+              className={`p-3 rounded-xl border text-left transition-colors ${
+                isActive
+                  ? 'bg-[#9d512d]/10 dark:bg-[#9d512d]/20 border-[#9d512d] text-[#9d512d] dark:text-[#f59c73]'
+                  : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+              } ${item.noFilter ? 'cursor-default' : 'cursor-pointer'}`}
+            >
+              <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                {item.label}
+              </div>
+              <div className="mt-1 text-lg sm:text-xl font-bold tabular-nums text-slate-900 dark:text-white">
                 {item.count}
-              </span>
-              <span className="text-[10px] text-slate-500">વિદ્યાર્થીઓ</span>
-            </div>
-          </button>
-        ))}
+              </div>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Search & Comprehensive Filters Toolbar */}
-      <div className="bg-white dark:bg-slate-900/80 rounded-2xl border border-slate-200 dark:border-white/10 p-4 shadow-sm space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+      {/* Search & Filters Bar */}
+      <div className="bg-white dark:bg-slate-900/80 rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
           {/* Search Box */}
-          <div className="sm:col-span-4 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+          <div className="col-span-2 sm:col-span-4 relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="નામ, GR નં, રોલ નં અથવા ફોનથી શોધો..."
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl pl-10 pr-9 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-terracotta min-h-[44px]"
+              placeholder="નામ, GR અથવા રોલ નં શોધો..."
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg pl-9 pr-8 py-2 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#9d512d]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-3 text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -1258,9 +1258,9 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
             <select
               value={selectedStandardFilter}
               onChange={(e) => setSelectedStandardFilter(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-terracotta min-h-[44px]"
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#9d512d]"
             >
-              <option value="ALL">બધા ધોરણ (Std)</option>
+              <option value="ALL">બધા ધોરણ</option>
               <option value="9">ધોરણ 9</option>
               <option value="10">ધોરણ 10</option>
               <option value="11">ધોરણ 11</option>
@@ -1273,9 +1273,9 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
             <select
               value={selectedSectionFilter}
               onChange={(e) => setSelectedSectionFilter(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-terracotta min-h-[44px]"
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#9d512d]"
             >
-              <option value="ALL">બધા વર્ગ (Section)</option>
+              <option value="ALL">બધા વર્ગ</option>
               {availableSections.map((sec) => (
                 <option key={sec} value={sec}>
                   વર્ગ {sec}
@@ -1289,12 +1289,12 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
             <select
               value={selectedGenderFilter}
               onChange={(e) => setSelectedGenderFilter(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-terracotta min-h-[44px]"
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#9d512d]"
             >
-              <option value="ALL">બધી જાતિ (Gender)</option>
-              <option value="Boy">કુમાર (Boys)</option>
-              <option value="Girl">કન્યા (Girls)</option>
-              <option value="Other">અન્ય (Other)</option>
+              <option value="ALL">બધી જાતિ</option>
+              <option value="Boy">કુમાર</option>
+              <option value="Girl">કન્યા</option>
+              <option value="Other">અન્ય</option>
             </select>
           </div>
 
@@ -1303,9 +1303,9 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
             <select
               value={selectedBloodFilter}
               onChange={(e) => setSelectedBloodFilter(e.target.value)}
-              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-terracotta min-h-[44px]"
+              className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#9d512d]"
             >
-              <option value="ALL">બ્લડ ગ્રૂપ (All)</option>
+              <option value="ALL">બ્લડ ગ્રૂપ</option>
               {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((bg) => (
                 <option key={bg} value={bg}>
                   {bg}

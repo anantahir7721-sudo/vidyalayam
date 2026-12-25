@@ -371,38 +371,17 @@ export const DailyNewsTab: React.FC<DailyNewsTabProps> = ({
 
   return (
     <div className="space-y-5 animate-in fade-in duration-300">
-      {/* Top Banner & Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-50 via-white to-slate-100 dark:from-[#141d24] dark:via-[#1a2530] dark:to-[#0c1218] border border-[#E2E8F0] dark:border-white/10 p-5 sm:p-7 shadow-xl">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[#C45A2D]/10 dark:bg-[#9d512d]/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#FBE9DF] text-[#C45A2D] border border-[#C45A2D]/30 dark:bg-[#9d512d]/25 dark:text-[#f59c73] dark:border-[#9d512d]/40 flex items-center gap-1.5 shadow-sm">
-                <Flame className="w-3.5 h-3.5" />
-                આજના ૧૫ મુખ્ય સમાચાર
-              </span>
-              <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-white/80 dark:bg-white/5 text-slate-700 dark:text-[#e4ded6] border border-[#E2E8F0] dark:border-white/10 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                દરરોજ સવારે ૫:૦૦ વાગ્યે ઓટો-અપડેટ
-              </span>
-            </div>
-
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5">
-              <Newspaper className="w-6 h-6 text-[#C45A2D] dark:text-[#f59c73]" />
-              શાળા દૈનિક સમાચાર બુલેટિન (Daily News)
+      {/* Minimal Editorial Header */}
+      <div className="rounded-2xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-4 sm:p-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Newspaper className="w-5 h-5 text-[#9d512d] dark:text-[#f59c73] shrink-0" />
+              <span>દૈનિક સમાચાર</span>
             </h2>
-
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-[#a99f91]">
-              <span className="flex items-center gap-1.5 text-slate-900 dark:text-white font-semibold">
-                <Calendar className="w-3.5 h-3.5 text-[#C45A2D] dark:text-[#f59c73]" />
-                {bulletin.editionDate}
-              </span>
-              <span>•</span>
-              <span>કચ્છ, ગુજરાત, ભારત અને વિશ્વના મહત્વના બનાવો</span>
-              <span>•</span>
-              <span className="text-[#C45A2D] dark:text-[#f59c73] font-medium">ધોરણ ૯ થી ૧૨ વિશેષ</span>
-            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {bulletin.editionDate} · ૧૫ મુખ્ય સમાચાર · ધોરણ ૯–૧૨
+            </p>
           </div>
 
           {/* Action Buttons: Download PDF, WhatsApp Share PDF, Copy, Print */}
@@ -434,8 +413,8 @@ export const DailyNewsTab: React.FC<DailyNewsTabProps> = ({
               onClick={handleToggleListenNews}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-md active:scale-[0.98] ${
                 ttsPlaying
-                  ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse'
-                  : 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black'
+                  ? 'bg-rose-600 hover:bg-rose-500 text-white'
+                  : 'bg-[#9d512d] hover:bg-[#844223] text-white'
               }`}
               title="Gemini AI ગુજરાતી અવાજમાં (કુદરતી માનવીય શિક્ષક વાણી) આજના સમાચાર સાંભળો"
             >
@@ -553,7 +532,7 @@ export const DailyNewsTab: React.FC<DailyNewsTabProps> = ({
       {/* Category Filter Pills */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
         {[
-          { id: 'all', label: 'બધા ૧૫ સમાચાર (All)' },
+          { id: 'all', label: 'બધા ૧૫ સમાચાર' },
           { id: 'science_education', label: '🎓 શિક્ષણ અને શાળા' },
           { id: 'kutch', label: '📍 કચ્છ વિશેષ' },
           { id: 'gujarat', label: '🦁 ગુજરાત' },
